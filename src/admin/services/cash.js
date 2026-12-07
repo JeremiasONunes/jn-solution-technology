@@ -1,7 +1,8 @@
 import { formatCurrency, parseDecimal } from "../lib/format";
 import { cashPeriods, cashTypes, paymentMethods } from "../models";
-import { cashRepo, clientsRepo, ordersRepo } from "./db";
+import { cashRepo, clientsRepo, ordersRepo, productsRepo } from "./db";
 import { orderLabel, orderTotals } from "./orders";
+import { adjustStock } from "./products";
 
 /**
  * Caixa: entradas e saídas de dinheiro.
@@ -13,6 +14,11 @@ import { orderLabel, orderTotals } from "./orders";
  *
  * Guardar "pago: sim/não" na ordem *e* lançar no caixa colocaria o mesmo
  * dinheiro em dois lugares, que divergiriam no primeiro estorno.
+ *
+ * O lançamento aponta para o que lhe deu origem, e no máximo um destes vem
+ * preenchido: `orderId` (recebimento de ordem), `productId` (compra de
+ * estoque) ou `saleId` (venda no balcão). São vínculos de rastreio — só o de
+ * ordem participa de cálculo, porque é dele que sai o saldo a receber.
  *
  * A data é texto "AAAA-MM-DD", comparada como texto. Nenhuma conta de período
  * passa por `new Date(iso)`, que leria a data como meia-noite em UTC e jogaria
@@ -72,6 +78,8 @@ export const emptyEntry = {
   description: "",
   notes: "",
   orderId: "",
+  productId: "",
+  saleId: "",
 };
 
 export function validateEntry(values) {
@@ -111,6 +119,8 @@ function normalize(values) {
     description: trim(values.description),
     notes: trim(values.notes),
     orderId: trim(values.orderId) || null,
+    productId: trim(values.productId) || null,
+    saleId: trim(values.saleId) || null,
   };
 }
 
@@ -123,12 +133,35 @@ export async function createEntry(values) {
 }
 
 export async function updateEntry(id, values) {
+  await assertNotFromSale(id, "editar");
   const data = normalize(values);
   if (data.orderId) await assertWithinOrderBalance(data.orderId, data.amount, id);
   return cashRepo.update(id, data);
 }
 
-export const removeEntry = (id) => cashRepo.remove(id);
+export async function removeEntry(id) {
+  await assertNotFromSale(id, "excluir");
+  return cashRepo.remove(id);
+}
+
+/**
+ * O lançamento de uma venda é o espelho dela em dinheiro: mexer nele por fora
+ * deixaria o valor da venda e o valor recebido diferentes para sempre. O
+ * caminho é cancelar a venda, que desfaz o lançamento e devolve o estoque.
+ *
+ * A compra de estoque não entra nesta regra: o vínculo com o produto é de
+ * rastreio, e a mercadoria continua na prateleira mesmo se a despesa for
+ * corrigida ou apagada.
+ */
+async function assertNotFromSale(id, action) {
+  const entry = await cashRepo.get(id);
+  if (entry?.saleId) {
+    throw new Error(
+      `Este lançamento pertence a uma venda do balcão e não pode ser ${action === "editar" ? "editado" : "excluído"} aqui. ` +
+        "Cancele a venda para desfazer o recebimento e devolver os produtos ao estoque.",
+    );
+  }
+}
 
 /* --------------------------- ordens e recebimento ------------------------- */
 
@@ -180,6 +213,41 @@ async function assertWithinOrderBalance(orderId, amount, ignoreId) {
         : `O valor passa do que falta receber da ${label}: ${formatCurrency(balance)}.`,
     );
   }
+}
+
+/* --------------------------- compra de estoque ---------------------------- */
+
+/**
+ * Compra de estoque: a mercadoria entra e o dinheiro sai, num ato só.
+ *
+ * `expense` é opcional porque entrada de estoque não é sempre compra — pode
+ * ser devolução de cliente ou acerto de contagem, e nesses casos não houve
+ * pagamento. Quando vem, é validada antes de qualquer gravação: assim a
+ * movimentação de estoque não acontece para depois a despesa ser recusada e
+ * sobrar mercadoria sem o custo correspondente.
+ */
+export async function registerPurchase(productId, { quantity, note = "", expense = null }) {
+  const product = await productsRepo.get(productId);
+  if (!product) throw new Error("Produto não encontrado.");
+
+  let values = null;
+  if (expense) {
+    values = {
+      ...emptyEntry,
+      ...expense,
+      type: "saida",
+      productId,
+      category: trim(expense.category) || "Peças e componentes",
+      description: trim(expense.description) || `Compra de estoque — ${product.name}`,
+    };
+    const errors = validateEntry(values);
+    const first = Object.values(errors)[0];
+    if (first) throw new Error(first);
+  }
+
+  const updated = await adjustStock(productId, { type: "entrada", quantity, note });
+  const entry = values ? await createEntry(values) : null;
+  return { product: updated, entry };
 }
 
 /**
@@ -258,7 +326,7 @@ export function filterEntries(rows, filters = cashFilterDefaults, reference = ne
     if (range && (row.date < range.from || row.date > range.to)) return false;
     if (!text) return true;
 
-    const haystack = [row.description, row.category, row.notes, row.orderLabel, row.clientName]
+    const haystack = [row.description, row.category, row.notes, row.orderLabel, row.clientName, row.productName]
       .filter(Boolean).join(" ").toLowerCase();
     return haystack.includes(text);
   });
@@ -298,15 +366,19 @@ export function usedCategories(rows, type) {
 
 /** Lançamentos com a ordem e o cliente resolvidos, para listar e pesquisar. */
 export async function listEntriesView() {
-  const [entries, orders, clients] = await Promise.all([
-    cashRepo.list(), ordersRepo.list(), clientsRepo.list(),
+  const [entries, orders, clients, products] = await Promise.all([
+    cashRepo.list(), ordersRepo.list(), clientsRepo.list(), productsRepo.list(),
   ]);
 
   return entries.map((entry) => {
     const order = entry.orderId ? orders.find((row) => row.id === entry.orderId) : null;
+    const product = entry.productId ? products.find((row) => row.id === entry.productId) : null;
     return {
       ...entry,
       orderLabel: order ? orderLabel(order) : null,
+      // Produto excluído não apaga a despesa: o dinheiro saiu de verdade, e a
+      // descrição do lançamento continua dizendo o que foi comprado.
+      productName: product?.name ?? null,
       clientName: order ? clients.find((c) => c.id === order.clientId)?.name ?? null : null,
     };
   });

@@ -2,6 +2,7 @@ import { seedCash } from "../data/seedCash";
 import { seedClients } from "../data/seedClients";
 import { seedOrders } from "../data/seedOrders";
 import { seedProducts } from "../data/seedProducts";
+import { seedSales } from "../data/seedSales";
 import { seedServices } from "../data/seedServices";
 import { readKey, writeKey } from "./storage";
 
@@ -25,6 +26,7 @@ const collections = [
   { key: "products", label: "Produtos", seed: seedProducts },
   { key: "services", label: "Serviços", seed: seedServices },
   { key: "orders", label: "Ordens de serviço", seed: seedOrders },
+  { key: "sales", label: "Vendas de balcão", seed: seedSales },
   { key: "cash", label: "Lançamentos de caixa", seed: seedCash },
 ];
 

@@ -277,15 +277,7 @@ export default function CashList() {
                         </td>
                         <td className="max-w-80 px-5 py-3">
                           <p className="truncate text-slate-900">{row.description}</p>
-                          {row.orderLabel && (
-                            <Link
-                              to={`/admin/ordens/${row.orderId}`}
-                              className="mt-0.5 block truncate text-xs text-blue-700 hover:text-blue-800"
-                            >
-                              <span className="font-mono">{row.orderLabel}</span>
-                              {row.clientName && <> · {row.clientName}</>}
-                            </Link>
-                          )}
+                          <Origin row={row} />
                         </td>
                         <td className="max-w-48 px-5 py-3">
                           <p className="truncate text-slate-700">{row.category}</p>
@@ -339,12 +331,9 @@ export default function CashList() {
                       <Badge tone={kind?.tone}>{kind?.label}</Badge>
                     </div>
 
-                    {row.orderLabel && (
-                      <Link to={`/admin/ordens/${row.orderId}`} className="mt-2 block truncate text-xs text-blue-700">
-                        <span className="font-mono">{row.orderLabel}</span>
-                        {row.clientName && <> · {row.clientName}</>}
-                      </Link>
-                    )}
+                    <div className="mt-2">
+                      <Origin row={row} />
+                    </div>
 
                     <dl className="mt-3 grid grid-cols-2 gap-2 text-sm">
                       <div>
@@ -420,6 +409,51 @@ export default function CashList() {
       />
     </div>
   );
+}
+
+/**
+ * De onde o lançamento veio.
+ *
+ * No máximo um vínculo vem preenchido, então a ordem dos testes não importa —
+ * o que importa é dar o caminho de volta para o registro que originou o
+ * dinheiro, em vez de deixar o lançamento solto na lista.
+ */
+function Origin({ row }) {
+  if (row.orderLabel) {
+    return (
+      <Link
+        to={`/admin/ordens/${row.orderId}`}
+        className="mt-0.5 block truncate text-xs text-blue-700 hover:text-blue-800"
+      >
+        <span className="font-mono">{row.orderLabel}</span>
+        {row.clientName && <> · {row.clientName}</>}
+      </Link>
+    );
+  }
+
+  if (row.saleId) {
+    return (
+      <Link
+        to={`/admin/vendas/${row.saleId}/comprovante`}
+        className="mt-0.5 block truncate text-xs text-blue-700 hover:text-blue-800"
+      >
+        Comprovante da venda
+      </Link>
+    );
+  }
+
+  if (row.productId) {
+    return (
+      <Link
+        to={`/admin/produtos/${row.productId}`}
+        className="mt-0.5 block truncate text-xs text-blue-700 hover:text-blue-800"
+      >
+        {row.productName ?? "Produto do estoque"}
+      </Link>
+    );
+  }
+
+  return null;
 }
 
 /** Quanto cada categoria pesa no período, com a barra proporcional ao total. */

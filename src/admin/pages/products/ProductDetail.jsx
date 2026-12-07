@@ -13,6 +13,8 @@ import { useToast } from "../../components/ui/toastContext";
 import { useAsync } from "../../hooks/useAsync";
 import { formatCurrency, formatDate, formatDateTime, formatOrderNumber } from "../../lib/format";
 import { recordStatus, stockLevels, stockMovementTypes } from "../../models";
+import { registerPurchase } from "../../services/cash";
+import { loadSettings } from "../../services/settings";
 import {
   adjustStock, getProduct, getProductUsage, productMargin, removeProduct,
   setProductStatus, stockLevel,
@@ -26,8 +28,9 @@ export default function ProductDetail() {
 
   const loader = useCallback(async () => {
     const product = await getProduct(id);
-    if (!product) return { product: null, usage: null };
-    return { product, usage: await getProductUsage(id) };
+    if (!product) return { product: null, usage: null, method: "pix" };
+    const [usage, settings] = await Promise.all([getProductUsage(id), loadSettings()]);
+    return { product, usage, method: settings.preferences.defaultPaymentMethod };
   }, [id]);
 
   const { data, loading, error, reload } = useAsync(loader);
@@ -71,8 +74,14 @@ export default function ProductDetail() {
   async function confirmMovement(payload) {
     setBusy(true);
     try {
-      const saved = await adjustStock(product.id, payload);
-      toast.success(`Estoque atualizado para ${saved.stock}.`);
+      // Entrada pode vir com a compra: aí a despesa e o estoque andam juntos.
+      const result = payload.type === "entrada"
+        ? await registerPurchase(product.id, payload)
+        : { product: await adjustStock(product.id, payload), entry: null };
+      const saved = result.product;
+      toast.success(result.entry
+        ? `Estoque em ${saved.stock}. Compra de ${formatCurrency(result.entry.amount)} lançada no caixa.`
+        : `Estoque atualizado para ${saved.stock}.`);
       setMoving(false);
       reload();
     } catch (failure) {
@@ -287,6 +296,7 @@ export default function ProductDetail() {
         open={moving}
         product={product}
         busy={busy}
+        defaultMethod={data.method}
         onConfirm={confirmMovement}
         onClose={() => setMoving(false)}
       />

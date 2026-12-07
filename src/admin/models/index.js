@@ -200,3 +200,16 @@ export const cashPeriods = [
   { value: "ano", label: "Este ano" },
   { value: "todos", label: "Todo o período" },
 ];
+
+/* ------------------------------ venda (PDV) ------------------------------- */
+
+/**
+ * A venda do balcão só tem dois estados. Não existe "aberta": no balcão o
+ * pagamento e a entrega acontecem no mesmo ato — o que existe é desfazer.
+ */
+export const saleStatus = {
+  concluida: { value: "concluida", label: "Concluída", tone: "success" },
+  cancelada: { value: "cancelada", label: "Cancelada", tone: "danger" },
+};
+
+export const saleStatusList = Object.values(saleStatus);

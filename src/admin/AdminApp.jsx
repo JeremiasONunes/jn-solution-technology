@@ -25,6 +25,9 @@ import OrdersList from "./pages/orders/OrdersList";
 import CashEdit from "./pages/cash/CashEdit";
 import CashList from "./pages/cash/CashList";
 import CashNew from "./pages/cash/CashNew";
+import Pos from "./pages/sales/Pos";
+import SalePrint from "./pages/sales/SalePrint";
+import SalesList from "./pages/sales/SalesList";
 import Settings from "./pages/settings/Settings";
 
 /**
@@ -39,8 +42,9 @@ export default function AdminApp() {
           <Route path="login" element={<Login />} />
 
           <Route element={<RequireAuth />}>
-            {/* Folha para impressão: protegida, mas fora do layout do painel. */}
+            {/* Folhas para impressão: protegidas, mas fora do layout do painel. */}
             <Route path="ordens/:id/imprimir" element={<OrderPrint />} />
+            <Route path="vendas/:id/comprovante" element={<SalePrint />} />
 
             <Route element={<AdminLayout />}>
               <Route index element={<Dashboard />} />
@@ -61,6 +65,8 @@ export default function AdminApp() {
               <Route path="ordens/nova" element={<OrderNew />} />
               <Route path="ordens/:id" element={<OrderDetail />} />
               <Route path="ordens/:id/editar" element={<OrderEdit />} />
+              <Route path="pdv" element={<Pos />} />
+              <Route path="vendas" element={<SalesList />} />
               <Route path="caixa" element={<CashList />} />
               <Route path="caixa/novo" element={<CashNew />} />
               <Route path="caixa/:id/editar" element={<CashEdit />} />

@@ -1,5 +1,5 @@
 import { parseDecimal } from "../lib/format";
-import { ordersRepo, productsRepo } from "./db";
+import { ordersRepo, productsRepo, salesRepo } from "./db";
 
 /**
  * Regras do catálogo de produtos.
@@ -103,6 +103,24 @@ async function assertUniqueSku(sku, exceptId) {
 }
 
 /** Produto usado em ordem não pode ser excluído: a ordem perderia o item. */
+/**
+ * Produto vendido no balcão também não sai do cadastro.
+ *
+ * Sem isso, cancelar uma venda antiga tentaria devolver ao estoque um produto
+ * que não existe mais, e o cancelamento pararia no meio.
+ */
+async function assertNotInSales(id, name) {
+  const sales = await salesRepo.list();
+  const used = sales.filter((sale) => (sale.items ?? []).some((item) => item.productId === id));
+  if (used.length > 0) {
+    const many = used.length > 1;
+    throw new Error(
+      `"${name}" aparece em ${used.length} ${many ? "vendas" : "venda"} de balcão. ` +
+        "Inative o produto em vez de excluir, para não apagar o histórico.",
+    );
+  }
+}
+
 async function assertNotInOrders(id, name) {
   const orders = await ordersRepo.list();
   const used = orders.filter((order) => (order.products ?? []).some((item) => item.productId === id));
@@ -142,6 +160,7 @@ export async function removeProduct(id) {
   const product = await productsRepo.get(id);
   if (!product) return false;
   await assertNotInOrders(id, product.name);
+  await assertNotInSales(id, product.name);
   return productsRepo.remove(id);
 }
 

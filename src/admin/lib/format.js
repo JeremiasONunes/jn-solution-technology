@@ -50,6 +50,9 @@ export function formatCep(value) {
 export const formatOrderNumber = (n, year = new Date().getFullYear()) =>
   `OS-${year}-${String(n).padStart(4, "0")}`;
 
+export const formatSaleNumber = (n, year = new Date().getFullYear()) =>
+  `VD-${year}-${String(n).padStart(4, "0")}`;
+
 export const initials = (name = "") =>
   name.trim().split(/\s+/).slice(0, 2).map((p) => p[0]?.toUpperCase() ?? "").join("");
 
