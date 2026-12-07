@@ -176,13 +176,16 @@ export default function Dashboard() {
                 return (
                   <li key={order.id} className="flex flex-wrap items-center justify-between gap-3 px-5 py-3.5">
                     <div className="min-w-0">
-                      <p className="truncate text-sm font-semibold text-slate-900">
+                      <Link
+                        to={`/admin/ordens/${order.id}`}
+                        className="block truncate text-sm font-semibold text-slate-900 hover:text-blue-700"
+                      >
                         <span className="font-mono text-xs text-slate-500">
                           {formatOrderNumber(order.number, new Date(order.openedAt).getFullYear())}
                         </span>
                         <span className="mx-2 text-slate-300">·</span>
                         {clientName(order.clientId)}
-                      </p>
+                      </Link>
                       <p className="mt-0.5 truncate text-xs text-slate-500">
                         {formatDate(order.openedAt)} — {order.equipment?.description || "Sem equipamento informado"}
                       </p>
@@ -211,7 +214,12 @@ export default function Dashboard() {
             <ul className="divide-y divide-slate-200/80">
               {recentClients.map((client) => (
                 <li key={client.id} className="px-5 py-3.5">
-                  <p className="truncate text-sm font-semibold text-slate-900">{client.name}</p>
+                  <Link
+                    to={`/admin/clientes/${client.id}`}
+                    className="block truncate text-sm font-semibold text-slate-900 hover:text-blue-700"
+                  >
+                    {client.name}
+                  </Link>
                   <p className="mt-0.5 truncate text-xs text-slate-500">
                     {client.company || (client.type === "pj" ? "Pessoa jurídica" : "Pessoa física")}
                     <span className="mx-1.5 text-slate-300">·</span>
@@ -232,13 +240,16 @@ export default function Dashboard() {
           <ol className="divide-y divide-slate-200/80">
             {activity.map((item, i) => (
               <li key={`${item.order.id}-${i}`} className="flex flex-wrap items-center justify-between gap-3 px-5 py-3">
-                <p className="min-w-0 text-sm text-slate-700">
+                <Link
+                  to={`/admin/ordens/${item.order.id}`}
+                  className="min-w-0 text-sm text-slate-700 hover:text-blue-700"
+                >
                   <span className="font-mono text-xs text-slate-500">
                     {formatOrderNumber(item.order.number, new Date(item.order.openedAt).getFullYear())}
                   </span>
                   <span className="mx-2 text-slate-300">·</span>
                   {item.note || orderStatus[item.status]?.label}
-                </p>
+                </Link>
                 <span className="text-xs text-slate-500">{formatDateTime(item.at)}</span>
               </li>
             ))}

@@ -1,9 +1,9 @@
-import { ArrowLeft } from "lucide-react";
+import { ArrowLeft, UserX } from "lucide-react";
 import { useCallback } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import { buttonClass } from "../../../components/buttonStyles";
 import ClientForm from "../../components/clients/ClientForm";
-import ClientNotFound from "../../components/clients/ClientNotFound";
+import NotFound from "../../components/ui/NotFound";
 import { ErrorState, Loading, PageHeader } from "../../components/ui/primitives";
 import { useToast } from "../../components/ui/toastContext";
 import { useAsync } from "../../hooks/useAsync";
@@ -19,7 +19,9 @@ export default function ClientEdit() {
 
   if (loading) return <Loading label="Carregando cadastro…" />;
   if (error) return <ErrorState message={error} onRetry={reload} />;
-  if (!client) return <ClientNotFound />;
+  if (!client) return <NotFound icon={UserX} title="Cliente não encontrado"
+      description="O cadastro pode ter sido excluído ou o endereço está incorreto."
+      backTo="/admin/clientes" backLabel="Voltar para os clientes" />;
 
   return (
     <div className="space-y-6">

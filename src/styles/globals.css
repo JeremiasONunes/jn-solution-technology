@@ -117,3 +117,20 @@
     transition-duration: 0.01ms !important;
   }
 }
+
+/*
+ * Impressão de documentos do painel (ordem de serviço).
+ * A folha é A4 com 14 mm de margem; o resto do desenho vem das utilidades
+ * `print:` nos próprios componentes.
+ */
+@media print {
+  @page {
+    size: A4;
+    margin: 14mm;
+  }
+
+  html,
+  body {
+    background: #fff;
+  }
+}

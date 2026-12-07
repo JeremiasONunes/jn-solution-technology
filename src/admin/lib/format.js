@@ -80,3 +80,18 @@ export function maskCep(value) {
   const d = digits(value).slice(0, 8);
   return d.length <= 5 ? d : `${d.slice(0, 5)}-${d.slice(5)}`;
 }
+
+/**
+ * Lê um número digitado em português.
+ *
+ * "1.234,56" chega com ponto de milhar e vírgula decimal; "1234.56" chega no
+ * formato da máquina. Quando há vírgula, o ponto é separador de milhar e sai;
+ * sem vírgula, o ponto é o decimal e fica. Texto inválido vira 0.
+ */
+export function parseDecimal(value) {
+  let raw = String(value ?? "").trim();
+  if (!raw) return 0;
+  if (raw.includes(",")) raw = raw.replace(/\./g, "").replace(",", ".");
+  const n = Number(raw);
+  return Number.isFinite(n) ? n : 0;
+}

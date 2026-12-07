@@ -62,3 +62,86 @@ export const brazilianStates = [
   "MG", "PA", "PB", "PR", "PE", "PI", "RJ", "RN", "RS", "RO", "RR", "SC",
   "SP", "SE", "TO",
 ];
+
+/** Movimentações de estoque. "ajuste" define o saldo; os outros somam e subtraem. */
+export const stockMovementTypes = [
+  { value: "entrada", label: "Entrada", tone: "success", hint: "Compra, devolução ou reposição." },
+  { value: "saida", label: "Saída", tone: "warning", hint: "Uso em atendimento, perda ou venda avulsa." },
+  { value: "ajuste", label: "Ajuste de saldo", tone: "info", hint: "Corrige o estoque para o valor contado." },
+];
+
+/** Situação do estoque de um produto, derivada do saldo e do mínimo. */
+export const stockLevels = {
+  zerado: { value: "zerado", label: "Sem estoque", tone: "danger" },
+  baixo: { value: "baixo", label: "Estoque baixo", tone: "warning" },
+  ok: { value: "ok", label: "Em estoque", tone: "success" },
+};
+
+/**
+ * Fluxo permitido entre os status da ordem.
+ *
+ * Não é uma trilha única: do balcão uma ordem pode ir direto para execução, e
+ * de execução pode voltar para "aguardando peça". O que o fluxo impede é o
+ * salto sem sentido — por exemplo, entregar uma ordem que nunca foi concluída.
+ * "entregue" é o fim da linha; "cancelada" pode ser reaberta.
+ */
+export const orderStatusTransitions = {
+  aberta: ["avaliacao", "aprovacao", "aprovada", "execucao", "cancelada"],
+  avaliacao: ["aprovacao", "aprovada", "execucao", "cancelada"],
+  aprovacao: ["aprovada", "avaliacao", "cancelada"],
+  aprovada: ["execucao", "peca", "cancelada"],
+  execucao: ["peca", "concluida", "cancelada"],
+  peca: ["execucao", "cancelada"],
+  concluida: ["entregue", "execucao"],
+  entregue: [],
+  cancelada: ["aberta"],
+};
+
+/** Status que encerram a ordem: não contam como trabalho pendente. */
+export const closedOrderStatuses = ["concluida", "entregue", "cancelada"];
+
+/** Recortes de período da listagem de ordens. */
+export const orderPeriods = [
+  { value: "todos", label: "Todo o período", days: null },
+  { value: "30", label: "Últimos 30 dias", days: 30 },
+  { value: "90", label: "Últimos 90 dias", days: 90 },
+  { value: "365", label: "Últimos 12 meses", days: 365 },
+];
+
+/** Etapas do atendimento: leitura mais larga que o status individual. */
+export const orderStatusGroups = [
+  { value: "aberta", label: "Abertas" },
+  { value: "aprovacao", label: "Aguardando aprovação" },
+  { value: "andamento", label: "Em andamento" },
+  { value: "concluida", label: "Concluídas" },
+  { value: "cancelada", label: "Canceladas" },
+];
+
+/**
+ * Passo natural depois de cada status, para a ação de um clique.
+ * Não é o único caminho possível — é o mais comum.
+ */
+export const orderStatusNext = {
+  aberta: "avaliacao",
+  avaliacao: "aprovacao",
+  aprovacao: "aprovada",
+  aprovada: "execucao",
+  execucao: "concluida",
+  peca: "execucao",
+  concluida: "entregue",
+  entregue: null,
+  cancelada: null,
+};
+
+/** Rótulo em forma de ação: o botão diz o que faz, não só onde chega. */
+export const orderStatusActions = {
+  aberta: "Reabrir ordem",
+  avaliacao: "Enviar para avaliação",
+  aprovacao: "Enviar orçamento",
+  aprovada: "Marcar como aprovada",
+  execucao: "Iniciar execução",
+  peca: "Aguardar peça",
+  concluida: "Concluir",
+  entregue: "Registrar entrega",
+  cancelada: "Cancelar ordem",
+};

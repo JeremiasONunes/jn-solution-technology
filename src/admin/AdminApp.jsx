@@ -10,6 +10,19 @@ import ClientDetail from "./pages/clients/ClientDetail";
 import ClientEdit from "./pages/clients/ClientEdit";
 import ClientNew from "./pages/clients/ClientNew";
 import ClientsList from "./pages/clients/ClientsList";
+import ProductDetail from "./pages/products/ProductDetail";
+import ProductEdit from "./pages/products/ProductEdit";
+import ProductNew from "./pages/products/ProductNew";
+import ProductsList from "./pages/products/ProductsList";
+import ServiceDetail from "./pages/services/ServiceDetail";
+import ServiceEdit from "./pages/services/ServiceEdit";
+import ServiceNew from "./pages/services/ServiceNew";
+import ServicesList from "./pages/services/ServicesList";
+import OrderDetail from "./pages/orders/OrderDetail";
+import OrderEdit from "./pages/orders/OrderEdit";
+import OrderNew from "./pages/orders/OrderNew";
+import OrderPrint from "./pages/orders/OrderPrint";
+import OrdersList from "./pages/orders/OrdersList";
 
 /**
  * Rotas do painel. Tudo abaixo de /admin passa por <RequireAuth>, exceto
@@ -23,27 +36,28 @@ export default function AdminApp() {
           <Route path="login" element={<Login />} />
 
           <Route element={<RequireAuth />}>
+            {/* Folha para impressão: protegida, mas fora do layout do painel. */}
+            <Route path="ordens/:id/imprimir" element={<OrderPrint />} />
+
             <Route element={<AdminLayout />}>
               <Route index element={<Dashboard />} />
               <Route path="clientes" element={<ClientsList />} />
               <Route path="clientes/novo" element={<ClientNew />} />
               <Route path="clientes/:id" element={<ClientDetail />} />
               <Route path="clientes/:id/editar" element={<ClientEdit />} />
-              <Route
-                path="produtos"
-                element={<ModulePending title="Produtos" phase="Fase 3"
-                  description="Catálogo de produtos, preços, estoque e alerta de estoque mínimo." />}
-              />
-              <Route
-                path="servicos"
-                element={<ModulePending title="Serviços" phase="Fase 3"
-                  description="Catálogo dos serviços de TI oferecidos, com valores e tempo estimado." />}
-              />
-              <Route
-                path="ordens"
-                element={<ModulePending title="Ordens de Serviço" phase="Fase 4"
-                  description="Abertura, acompanhamento de status, itens e cálculo de valores." />}
-              />
+              <Route path="produtos" element={<ProductsList />} />
+              <Route path="produtos/novo" element={<ProductNew />} />
+              <Route path="produtos/:id" element={<ProductDetail />} />
+              <Route path="produtos/:id/editar" element={<ProductEdit />} />
+
+              <Route path="servicos" element={<ServicesList />} />
+              <Route path="servicos/novo" element={<ServiceNew />} />
+              <Route path="servicos/:id" element={<ServiceDetail />} />
+              <Route path="servicos/:id/editar" element={<ServiceEdit />} />
+              <Route path="ordens" element={<OrdersList />} />
+              <Route path="ordens/nova" element={<OrderNew />} />
+              <Route path="ordens/:id" element={<OrderDetail />} />
+              <Route path="ordens/:id/editar" element={<OrderEdit />} />
               <Route
                 path="configuracoes"
                 element={<ModulePending title="Configurações" phase="Fase 5"

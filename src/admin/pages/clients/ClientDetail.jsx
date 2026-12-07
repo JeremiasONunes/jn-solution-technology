@@ -1,11 +1,11 @@
 import {
   ArrowLeft, Cake, Calendar, ClipboardList, Mail, MapPin, MessageCircle, Pencil,
-  Phone, ToggleLeft, ToggleRight, Trash2, Wallet,
+  Phone, Plus, ToggleLeft, ToggleRight, Trash2, UserX, Wallet,
 } from "lucide-react";
 import { useCallback, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import { buttonClass } from "../../../components/buttonStyles";
-import ClientNotFound from "../../components/clients/ClientNotFound";
+import NotFound from "../../components/ui/NotFound";
 import WhatsAppDialog from "../../components/clients/WhatsAppDialog";
 import ConfirmDialog from "../../components/ui/ConfirmDialog";
 import { Badge, Card, CardHeader, EmptyState, ErrorState, Loading, PageHeader } from "../../components/ui/primitives";
@@ -39,7 +39,9 @@ export default function ClientDetail() {
 
   if (loading) return <Loading label="Carregando cadastro…" />;
   if (error) return <ErrorState message={error} onRetry={reload} />;
-  if (!data?.client) return <ClientNotFound />;
+  if (!data?.client) return <NotFound icon={UserX} title="Cliente não encontrado"
+      description="O cadastro pode ter sido excluído ou o endereço está incorreto."
+      backTo="/admin/clientes" backLabel="Voltar para os clientes" />;
 
   const { client, history } = data;
   const active = client.status === "ativo";
@@ -223,7 +225,18 @@ export default function ClientDetail() {
           </Card>
 
           <Card>
-            <CardHeader title="Ordens de serviço" />
+            <CardHeader
+              title="Ordens de serviço"
+              action={
+                <Link
+                  to={`/admin/ordens/nova?cliente=${client.id}`}
+                  className="inline-flex items-center gap-1.5 rounded-xl border border-blue-200 bg-blue-50 px-3 py-2 text-[13px] font-semibold text-blue-700 transition-colors hover:bg-blue-100"
+                >
+                  <Plus className="size-4" aria-hidden="true" />
+                  Nova ordem
+                </Link>
+              }
+            />
             {history.orders.length === 0 ? (
               <EmptyState
                 icon={ClipboardList}
@@ -236,9 +249,12 @@ export default function ClientDetail() {
                   <li key={order.id} className="px-5 py-4">
                     <div className="flex items-start justify-between gap-3">
                       <div className="min-w-0">
-                        <p className="font-mono text-xs font-semibold text-slate-500">
+                        <Link
+                          to={`/admin/ordens/${order.id}`}
+                          className="block font-mono text-xs font-semibold text-slate-500 hover:text-blue-700"
+                        >
                           {formatOrderNumber(order.number, new Date(order.openedAt).getFullYear())}
-                        </p>
+                        </Link>
                         <p className="mt-0.5 truncate text-sm font-medium text-slate-900">
                           {order.equipment?.description || "Sem equipamento informado"}
                         </p>
