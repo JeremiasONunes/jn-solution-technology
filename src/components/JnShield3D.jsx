@@ -28,7 +28,7 @@ export default function JnShield3D({ className = "" }) {
   return (
     <div
       ref={inViewRef}
-      className={`relative mx-auto w-full max-w-[19rem] sm:max-w-[21rem] lg:max-w-[23rem] xl:max-w-[26rem] ${className}`}
+      className={`relative mx-auto w-full max-w-[28.5rem] sm:max-w-[31.5rem] lg:max-w-[34.5rem] xl:max-w-[39rem] ${className}`}
     >
       {/* Iluminação ambiente */}
       <div
@@ -44,7 +44,7 @@ export default function JnShield3D({ className = "" }) {
       <img
         src={shield380}
         srcSet={`${shield380} 380w, ${shield560} 560w`}
-        sizes="(min-width: 1280px) 22rem, (min-width: 1024px) 19rem, (min-width: 640px) 17rem, 16rem"
+        sizes="(min-width: 1280px) 39rem, (min-width: 1024px) 34.5rem, (min-width: 640px) 31.5rem, 28.5rem"
         width="380"
         height="423"
         alt="Escudo JN, marca da JNunes Tech, em três dimensões"
