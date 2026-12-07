@@ -256,11 +256,6 @@ export function birthdaysInMonth(rows, reference = new Date()) {
     .sort((a, b) => a.birthDay - b.birthDay);
 }
 
-/** Atalho para as telas: busca a base e já devolve os aniversariantes do mês. */
-export async function listBirthdaysOfMonth(reference = new Date()) {
-  return birthdaysInMonth(await clientsRepo.list(), reference);
-}
-
 /** O aniversário é hoje? Usado para destacar a ficha e sugerir a felicitação. */
 export function isBirthdayToday(client, reference = new Date()) {
   const parts = birthParts(client?.birthDate);

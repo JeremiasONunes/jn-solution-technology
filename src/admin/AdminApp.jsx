@@ -5,7 +5,6 @@ import { ToastProvider } from "./components/ui/ToastProvider";
 import AdminLayout from "./layout/AdminLayout";
 import Dashboard from "./pages/Dashboard";
 import Login from "./pages/Login";
-import ModulePending from "./pages/ModulePending";
 import ClientDetail from "./pages/clients/ClientDetail";
 import ClientEdit from "./pages/clients/ClientEdit";
 import ClientNew from "./pages/clients/ClientNew";
@@ -23,6 +22,10 @@ import OrderEdit from "./pages/orders/OrderEdit";
 import OrderNew from "./pages/orders/OrderNew";
 import OrderPrint from "./pages/orders/OrderPrint";
 import OrdersList from "./pages/orders/OrdersList";
+import CashEdit from "./pages/cash/CashEdit";
+import CashList from "./pages/cash/CashList";
+import CashNew from "./pages/cash/CashNew";
+import Settings from "./pages/settings/Settings";
 
 /**
  * Rotas do painel. Tudo abaixo de /admin passa por <RequireAuth>, exceto
@@ -58,11 +61,10 @@ export default function AdminApp() {
               <Route path="ordens/nova" element={<OrderNew />} />
               <Route path="ordens/:id" element={<OrderDetail />} />
               <Route path="ordens/:id/editar" element={<OrderEdit />} />
-              <Route
-                path="configuracoes"
-                element={<ModulePending title="Configurações" phase="Fase 5"
-                  description="Preferências do painel e gestão dos dados armazenados." />}
-              />
+              <Route path="caixa" element={<CashList />} />
+              <Route path="caixa/novo" element={<CashNew />} />
+              <Route path="caixa/:id/editar" element={<CashEdit />} />
+              <Route path="configuracoes" element={<Settings />} />
             </Route>
           </Route>
 

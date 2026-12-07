@@ -1,0 +1,335 @@
+import { formatCurrency, parseDecimal } from "../lib/format";
+import { cashPeriods, cashTypes, paymentMethods } from "../models";
+import { cashRepo, clientsRepo, ordersRepo } from "./db";
+import { orderLabel, orderTotals } from "./orders";
+
+/**
+ * Caixa: entradas e saídas de dinheiro.
+ *
+ * O lançamento é a única fonte de verdade sobre dinheiro. Um recebimento de
+ * ordem de serviço é um lançamento com `orderId`; uma despesa é um lançamento
+ * sem vínculo. O que falta receber nunca é gravado — é derivado do total da
+ * ordem menos os lançamentos ligados a ela.
+ *
+ * Guardar "pago: sim/não" na ordem *e* lançar no caixa colocaria o mesmo
+ * dinheiro em dois lugares, que divergiriam no primeiro estorno.
+ *
+ * A data é texto "AAAA-MM-DD", comparada como texto. Nenhuma conta de período
+ * passa por `new Date(iso)`, que leria a data como meia-noite em UTC e jogaria
+ * o lançamento para o dia anterior em qualquer fuso a oeste de Greenwich.
+ */
+
+const trim = (value) => String(value ?? "").trim();
+
+/* ------------------------------- datas ----------------------------------- */
+
+/** Data local no formato de armazenamento, sem passar por UTC. */
+export function toDateKey(date = new Date()) {
+  const pad = (n) => String(n).padStart(2, "0");
+  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
+}
+
+export const today = () => toDateKey();
+
+/**
+ * Faixa do período como duas datas-texto inclusivas, ou null para "todos".
+ * Mês e ano usam a virada real do calendário; as janelas em dias contam para
+ * trás a partir de hoje, com hoje incluído.
+ */
+export function cashPeriodRange(period, reference = new Date()) {
+  if (period === "todos") return null;
+
+  const year = reference.getFullYear();
+  const month = reference.getMonth();
+
+  if (period === "mes") {
+    return { from: toDateKey(new Date(year, month, 1)), to: toDateKey(new Date(year, month + 1, 0)) };
+  }
+  if (period === "mes-anterior") {
+    return { from: toDateKey(new Date(year, month - 1, 1)), to: toDateKey(new Date(year, month, 0)) };
+  }
+  if (period === "ano") {
+    return { from: toDateKey(new Date(year, 0, 1)), to: toDateKey(new Date(year, 11, 31)) };
+  }
+
+  const days = Number(period);
+  if (!Number.isFinite(days) || days <= 0) return null;
+  const start = new Date(reference.getFullYear(), reference.getMonth(), reference.getDate() - (days - 1));
+  return { from: toDateKey(start), to: toDateKey(reference) };
+}
+
+export const cashPeriodLabel = (period) =>
+  cashPeriods.find((item) => item.value === period)?.label ?? "Período";
+
+/* ------------------------------ lançamento -------------------------------- */
+
+export const emptyEntry = {
+  type: "entrada",
+  date: today(),
+  amount: "",
+  method: "dinheiro",
+  category: "",
+  description: "",
+  notes: "",
+  orderId: "",
+};
+
+export function validateEntry(values) {
+  const errors = {};
+
+  if (!cashTypes[values.type]) errors.type = "Escolha entrada ou saída.";
+
+  const date = trim(values.date);
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) {
+    errors.date = "Informe a data do lançamento.";
+  } else if (date > today()) {
+    // O caixa registra o que já aconteceu. Data futura seria previsão, e
+    // previsão no meio do saldo faria o caixa mentir sobre o que existe.
+    errors.date = "A data não pode ser no futuro: o caixa registra o que já entrou ou saiu.";
+  }
+
+  const amount = parseDecimal(values.amount);
+  if (!trim(values.amount)) errors.amount = "Informe o valor.";
+  else if (amount <= 0) errors.amount = "O valor precisa ser maior que zero.";
+
+  if (!paymentMethods.some((item) => item.value === values.method)) {
+    errors.method = "Escolha a forma de pagamento.";
+  }
+  if (!trim(values.category)) errors.category = "Informe a categoria.";
+  if (!trim(values.description)) errors.description = "Descreva o lançamento.";
+
+  return errors;
+}
+
+function normalize(values) {
+  return {
+    type: values.type,
+    date: trim(values.date),
+    amount: parseDecimal(values.amount),
+    method: values.method,
+    category: trim(values.category),
+    description: trim(values.description),
+    notes: trim(values.notes),
+    orderId: trim(values.orderId) || null,
+  };
+}
+
+export const getEntry = (id) => cashRepo.get(id);
+
+export async function createEntry(values) {
+  const data = normalize(values);
+  if (data.orderId) await assertWithinOrderBalance(data.orderId, data.amount, null);
+  return cashRepo.create(data);
+}
+
+export async function updateEntry(id, values) {
+  const data = normalize(values);
+  if (data.orderId) await assertWithinOrderBalance(data.orderId, data.amount, id);
+  return cashRepo.update(id, data);
+}
+
+export const removeEntry = (id) => cashRepo.remove(id);
+
+/* --------------------------- ordens e recebimento ------------------------- */
+
+/** Quanto já foi recebido de uma ordem e quanto ainda falta. */
+export function orderPayment(order, entries) {
+  const total = orderTotals(order).total;
+  const linked = (entries ?? []).filter(
+    (entry) => entry.orderId === order.id && entry.type === "entrada",
+  );
+  const paid = linked.reduce((sum, entry) => sum + (Number(entry.amount) || 0), 0);
+  const balance = Math.max(total - paid, 0);
+
+  return {
+    total,
+    paid,
+    balance,
+    entries: linked,
+    settled: balance === 0 && total > 0,
+    partial: paid > 0 && balance > 0,
+  };
+}
+
+/** Recebimento de uma ordem, já com a leitura pronta para a tela. */
+export async function getOrderPayment(orderId) {
+  const [order, entries] = await Promise.all([ordersRepo.get(orderId), cashRepo.list()]);
+  if (!order) return null;
+  return orderPayment(order, entries);
+}
+
+/**
+ * Impede receber mais do que a ordem vale.
+ *
+ * `ignoreId` existe para a edição: ao corrigir um lançamento, o valor antigo
+ * dele não pode contar contra o próprio limite, senão aumentar um recebimento
+ * já lançado seria sempre recusado.
+ */
+async function assertWithinOrderBalance(orderId, amount, ignoreId) {
+  const [order, entries] = await Promise.all([ordersRepo.get(orderId), cashRepo.list()]);
+  if (!order) throw new Error("A ordem de serviço deste recebimento não existe mais.");
+
+  const others = entries.filter((entry) => entry.id !== ignoreId);
+  const { balance } = orderPayment(order, others);
+
+  if (amount > balance + 0.005) {
+    const label = orderLabel(order);
+    throw new Error(
+      balance === 0
+        ? `A ${label} já está totalmente recebida.`
+        : `O valor passa do que falta receber da ${label}: ${formatCurrency(balance)}.`,
+    );
+  }
+}
+
+/**
+ * Ordens entregues ou concluídas que ainda têm saldo a receber.
+ *
+ * Canceladas ficam de fora: não há o que cobrar. Ordens ainda em andamento
+ * também — o serviço não acabou, então não é cobrança atrasada.
+ */
+export function receivableOrders(orders, entries) {
+  return orders
+    .filter((order) => order.status === "concluida" || order.status === "entregue")
+    .map((order) => ({ order, ...orderPayment(order, entries) }))
+    .filter((row) => row.balance > 0)
+    .sort((a, b) => b.balance - a.balance);
+}
+
+export async function listReceivables() {
+  const [orders, entries, clients] = await Promise.all([
+    ordersRepo.list(), cashRepo.list(), clientsRepo.list(),
+  ]);
+  return receivableOrders(orders, entries).map((row) => ({
+    ...row,
+    label: orderLabel(row.order),
+    clientName: clients.find((client) => client.id === row.order.clientId)?.name ?? "Cliente removido",
+  }));
+}
+
+/* -------------------------------- leitura -------------------------------- */
+
+export function cashTotals(entries) {
+  let income = 0;
+  let expense = 0;
+  for (const entry of entries ?? []) {
+    const amount = Number(entry.amount) || 0;
+    if (entry.type === "saida") expense += amount;
+    else income += amount;
+  }
+  return { income, expense, result: income - expense, count: (entries ?? []).length };
+}
+
+/** Soma por categoria, da maior para a menor, para o relatório do período. */
+export function groupByCategory(entries, type) {
+  const map = new Map();
+  for (const entry of entries ?? []) {
+    if (entry.type !== type) continue;
+    const key = entry.category || "Sem categoria";
+    map.set(key, (map.get(key) ?? 0) + (Number(entry.amount) || 0));
+  }
+  return [...map.entries()]
+    .map(([category, amount]) => ({ category, amount }))
+    .sort((a, b) => b.amount - a.amount);
+}
+
+/** Soma por forma de pagamento — só das entradas, que é o que se concilia. */
+export function groupByMethod(entries) {
+  const totals = new Map();
+  for (const entry of entries ?? []) {
+    if (entry.type !== "entrada") continue;
+    totals.set(entry.method, (totals.get(entry.method) ?? 0) + (Number(entry.amount) || 0));
+  }
+  return paymentMethods
+    .map(({ value, label }) => ({ value, label, amount: totals.get(value) ?? 0 }))
+    .filter((row) => row.amount > 0);
+}
+
+export const cashFilterDefaults = { term: "", type: "todos", method: "todos", period: "mes" };
+
+export function filterEntries(rows, filters = cashFilterDefaults, reference = new Date()) {
+  const { term, type, method, period } = { ...cashFilterDefaults, ...filters };
+  const text = trim(term).toLowerCase();
+  const range = cashPeriodRange(period, reference);
+
+  return rows.filter((row) => {
+    if (type !== "todos" && row.type !== type) return false;
+    if (method !== "todos" && row.method !== method) return false;
+    if (range && (row.date < range.from || row.date > range.to)) return false;
+    if (!text) return true;
+
+    const haystack = [row.description, row.category, row.notes, row.orderLabel, row.clientName]
+      .filter(Boolean).join(" ").toLowerCase();
+    return haystack.includes(text);
+  });
+}
+
+export const cashSorts = [
+  { value: "data-desc", label: "Mais recentes" },
+  { value: "data-asc", label: "Mais antigos" },
+  { value: "valor-desc", label: "Maior valor" },
+  { value: "valor-asc", label: "Menor valor" },
+];
+
+export function sortEntries(rows, sort = "data-desc") {
+  const copy = [...rows];
+  const amount = (row) => Number(row.amount) || 0;
+  // Empate na data cai para o momento do registro: dois lançamentos do mesmo
+  // dia precisam sair sempre na mesma ordem, senão a lista "pula" entre cargas.
+  const byDate = (a, b) =>
+    a.date === b.date
+      ? String(a.createdAt ?? "").localeCompare(String(b.createdAt ?? ""))
+      : a.date.localeCompare(b.date);
+
+  switch (sort) {
+    case "data-asc": return copy.sort(byDate);
+    case "valor-desc": return copy.sort((a, b) => amount(b) - amount(a));
+    case "valor-asc": return copy.sort((a, b) => amount(a) - amount(b));
+    default: return copy.sort((a, b) => byDate(b, a));
+  }
+}
+
+/** Categorias já usadas, para o seletor sugerir o que você mesmo escreveu. */
+export function usedCategories(rows, type) {
+  const found = new Set();
+  for (const row of rows ?? []) if (row.type === type && row.category) found.add(row.category);
+  return [...found].sort((a, b) => a.localeCompare(b, "pt-BR"));
+}
+
+/** Lançamentos com a ordem e o cliente resolvidos, para listar e pesquisar. */
+export async function listEntriesView() {
+  const [entries, orders, clients] = await Promise.all([
+    cashRepo.list(), ordersRepo.list(), clientsRepo.list(),
+  ]);
+
+  return entries.map((entry) => {
+    const order = entry.orderId ? orders.find((row) => row.id === entry.orderId) : null;
+    return {
+      ...entry,
+      orderLabel: order ? orderLabel(order) : null,
+      clientName: order ? clients.find((c) => c.id === order.clientId)?.name ?? null : null,
+    };
+  });
+}
+
+/** Opções para o formulário: ordens com saldo, para vincular um recebimento. */
+export async function loadEntryOptions(currentOrderId = null) {
+  const [orders, entries, clients] = await Promise.all([
+    ordersRepo.list(), cashRepo.list(), clientsRepo.list(),
+  ]);
+  const name = (id) => clients.find((client) => client.id === id)?.name ?? "Cliente removido";
+
+  const open = orders
+    .filter((order) => order.status !== "cancelada")
+    .map((order) => ({ order, ...orderPayment(order, entries) }))
+    .filter((row) => row.balance > 0 || row.order.id === currentOrderId)
+    .sort((a, b) => String(b.order.openedAt).localeCompare(String(a.order.openedAt)))
+    .map((row) => ({
+      id: row.order.id,
+      label: orderLabel(row.order),
+      clientName: name(row.order.clientId),
+      balance: row.balance,
+    }));
+
+  return { orders: open, categories: { entrada: usedCategories(entries, "entrada"), saida: usedCategories(entries, "saida") } };
+}

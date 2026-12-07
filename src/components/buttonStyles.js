@@ -10,6 +10,10 @@ const variants = {
   // Ação secundária: superfície branca com borda suave
   secondary:
     "border border-slate-200 bg-white text-slate-800 shadow-sm shadow-slate-900/5 hover:border-slate-300 hover:shadow-md",
+  // Ação destrutiva: contorno vermelho em fundo branco. Não é sólido de
+  // propósito — excluir não deve parecer o caminho esperado da tela.
+  danger:
+    "border border-rose-300 bg-white text-rose-700 shadow-sm shadow-slate-900/5 hover:border-rose-400 hover:bg-rose-50",
   // Contorno fino: CTA discreto (header), não compete com a ação principal
   outline:
     "border border-blue-600/30 bg-white/60 text-blue-700 hover:border-blue-600/60 hover:bg-blue-50",

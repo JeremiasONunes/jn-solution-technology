@@ -1,3 +1,4 @@
+import { seedCash } from "../data/seedCash";
 import { seedClients } from "../data/seedClients";
 import { seedOrders } from "../data/seedOrders";
 import { seedProducts } from "../data/seedProducts";
@@ -14,6 +15,7 @@ export const clientsRepo = createRepository("clients");
 export const productsRepo = createRepository("products");
 export const servicesRepo = createRepository("services");
 export const ordersRepo = createRepository("orders");
+export const cashRepo = createRepository("cash");
 
 let bootstrapped = false;
 
@@ -26,5 +28,6 @@ export async function bootstrapDatabase() {
     productsRepo.seedOnce(seedProducts),
     servicesRepo.seedOnce(seedServices),
     ordersRepo.seedOnce(seedOrders),
+    cashRepo.seedOnce(seedCash),
   ]);
 }

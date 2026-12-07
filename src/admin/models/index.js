@@ -145,3 +145,58 @@ export const orderStatusActions = {
   entregue: "Registrar entrega",
   cancelada: "Cancelar ordem",
 };
+
+/* ---------------------------------- caixa --------------------------------- */
+
+/**
+ * Um lançamento é dinheiro que já entrou ou já saiu, na data em que isso
+ * aconteceu. Não existe lançamento previsto: o que está por receber é
+ * derivado das ordens, não lançado no caixa.
+ */
+export const cashTypes = {
+  entrada: { value: "entrada", label: "Entrada", tone: "success", sign: 1 },
+  saida: { value: "saida", label: "Saída", tone: "danger", sign: -1 },
+};
+
+export const cashTypeList = Object.values(cashTypes);
+
+export const paymentMethods = [
+  { value: "dinheiro", label: "Dinheiro" },
+  { value: "pix", label: "Pix" },
+  { value: "debito", label: "Cartão de débito" },
+  { value: "credito", label: "Cartão de crédito" },
+  { value: "transferencia", label: "Transferência" },
+  { value: "boleto", label: "Boleto" },
+];
+
+/** Sugestões de categoria. São texto livre: a lista orienta, não limita. */
+export const incomeCategories = [
+  "Serviço prestado",
+  "Venda de produto",
+  "Venda de balcão",
+  "Outras receitas",
+];
+
+export const expenseCategories = [
+  "Peças e componentes",
+  "Aluguel",
+  "Energia e internet",
+  "Combustível e deslocamento",
+  "Ferramentas e equipamentos",
+  "Impostos e taxas",
+  "Pró-labore",
+  "Outras despesas",
+];
+
+/**
+ * Períodos do caixa. Mês fechado é a leitura que o dono do negócio faz, então
+ * não dá para oferecer só janela corrida de dias como nas ordens.
+ */
+export const cashPeriods = [
+  { value: "mes", label: "Este mês" },
+  { value: "mes-anterior", label: "Mês passado" },
+  { value: "7", label: "Últimos 7 dias" },
+  { value: "30", label: "Últimos 30 dias" },
+  { value: "ano", label: "Este ano" },
+  { value: "todos", label: "Todo o período" },
+];

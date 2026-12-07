@@ -2,7 +2,7 @@ import { formatOrderNumber, parseDecimal } from "../lib/format";
 import {
   closedOrderStatuses, orderStatus, orderStatusNext, orderStatusTransitions,
 } from "../models";
-import { clientsRepo, ordersRepo, productsRepo, servicesRepo } from "./db";
+import { cashRepo, clientsRepo, ordersRepo, productsRepo, servicesRepo } from "./db";
 import { adjustStock } from "./products";
 
 /**
@@ -108,9 +108,6 @@ function normalize(values) {
 
 /* --------------------------------- escrita -------------------------------- */
 
-export async function listOrders() {
-  return ordersRepo.list();
-}
 
 export async function getOrder(id) {
   return ordersRepo.get(id);
@@ -149,6 +146,19 @@ export async function removeOrder(id) {
         "histórico de faturamento. Ordens concluídas ou entregues não podem ser excluídas.",
     );
   }
+
+  // Excluir a ordem deixaria o lançamento do caixa apontando para o vazio, e
+  // o dinheiro recebido sem origem. O estorno tem de ser explícito, no caixa.
+  const entries = (await cashRepo.list()).filter((entry) => entry.orderId === id);
+  if (entries.length > 0) {
+    const many = entries.length > 1;
+    throw new Error(
+      `A ${orderLabel(order)} tem ${entries.length} ${many ? "lançamentos" : "lançamento"} de caixa ` +
+        `${many ? "vinculados" : "vinculado"}. Exclua ${many ? "os lançamentos" : "o lançamento"} ` +
+        "no caixa antes de excluir a ordem.",
+    );
+  }
+
   return ordersRepo.remove(id);
 }
 

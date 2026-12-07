@@ -1,21 +1,30 @@
 import {
-  AlertTriangle, Cake, CheckCircle2, ClipboardList, Clock, Hourglass,
-  Package, TriangleAlert, Users, Wrench,
+  AlertTriangle, ArrowDownCircle, ArrowUpCircle, Cake, CheckCircle2, ClipboardList,
+  Clock, Hourglass, Package, Scale, TriangleAlert, Users, Wallet, Wrench,
 } from "lucide-react";
 import { Link } from "react-router-dom";
 import { Badge, Card, CardHeader, EmptyState, ErrorState, Loading, PageHeader, StatCard } from "../components/ui/primitives";
 import { useAsync } from "../hooks/useAsync";
 import { formatCurrency, formatDate, formatDateTime, formatMonthName, formatOrderNumber } from "../lib/format";
 import { orderStatus } from "../models";
+import { cashPeriodRange, cashTotals, receivableOrders } from "../services/cash";
 import { birthdaysInMonth } from "../services/clients";
-import { clientsRepo, ordersRepo, productsRepo, servicesRepo } from "../services/db";
+import { cashRepo, clientsRepo, ordersRepo, productsRepo, servicesRepo } from "../services/db";
 import { orderTotals } from "../services/orders";
+import { loadSettings } from "../services/settings";
 
 /** Tudo é derivado do que está salvo — nada aqui é número fixo. */
 async function loadOverview() {
-  const [clients, products, services, orders] = await Promise.all([
+  const [clients, products, services, orders, entries, settings] = await Promise.all([
     clientsRepo.list(), productsRepo.list(), servicesRepo.list(), ordersRepo.list(),
+    cashRepo.list(), loadSettings(),
   ]);
+
+  // Caixa do mês corrente: dinheiro que de fato entrou e saiu, diferente do
+  // faturado, que é só o total das ordens fechadas.
+  const month = cashPeriodRange("mes");
+  const monthEntries = entries.filter((row) => row.date >= month.from && row.date <= month.to);
+  const receivables = receivableOrders(orders, entries);
 
   const byGroup = (group) => orders.filter((o) => orderStatus[o.status]?.group === group);
   const recent = (rows, key) =>
@@ -38,11 +47,15 @@ async function loadOverview() {
       concluidas: concluded.length,
       aprovacao: byGroup("aprovacao").length,
     },
-    revenue: concluded.reduce((sum, o) => sum + orderTotals(o).total, 0),
+    billed: concluded.reduce((sum, o) => sum + orderTotals(o).total, 0),
+    cash: cashTotals(monthEntries),
+    receivable: receivables.reduce((sum, row) => sum + row.balance, 0),
+    receivableCount: receivables.length,
     lowStock: products.filter((p) => p.status === "ativo" && p.stock <= p.minStock),
     recentOrders: recent(orders, "openedAt").slice(0, 5),
     recentClients: recent(clients, "createdAt").slice(0, 5),
-    birthdays: birthdaysInMonth(clients),
+    // Desligada nas preferências, a lista nem é calculada.
+    birthdays: settings.preferences.showBirthdays ? birthdaysInMonth(clients) : [],
     activity,
   };
 }
@@ -53,7 +66,8 @@ export default function Dashboard() {
   if (loading) return <Loading label="Calculando indicadores…" />;
   if (error) return <ErrorState message={error} onRetry={reload} />;
 
-  const { counts, revenue, lowStock, recentOrders, recentClients, birthdays, activity, clients, orders } = data;
+  const { counts, billed, cash, receivable, receivableCount, lowStock, recentOrders,
+    recentClients, birthdays, activity, clients, orders } = data;
   const clientName = (id) => clients.find((c) => c.id === id)?.name ?? "Cliente removido";
 
   // distribuição por etapa, para leitura rápida da carga de trabalho
@@ -79,7 +93,7 @@ export default function Dashboard() {
           hint={lowStock.length ? `${lowStock.length} com estoque baixo` : "Estoque em dia"} />
         <StatCard icon={Wrench} tone="neutral" label="Serviços disponíveis" value={counts.services} />
         <StatCard icon={ClipboardList} tone="info" label="Ordens de serviço" value={orders.length}
-          hint={`${formatCurrency(revenue)} concluídos`} />
+          hint={`${formatCurrency(billed)} faturados`} />
       </div>
 
       <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
@@ -87,6 +101,19 @@ export default function Dashboard() {
         <StatCard icon={Hourglass} tone="warning" label="Aguardando aprovação" value={counts.aprovacao} />
         <StatCard icon={AlertTriangle} tone="info" label="Em andamento" value={counts.andamento} />
         <StatCard icon={CheckCircle2} tone="success" label="Concluídas" value={counts.concluidas} />
+      </div>
+
+      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+        <StatCard icon={ArrowUpCircle} tone="success" label={`Entradas de ${formatMonthName()}`}
+          value={formatCurrency(cash.income)} hint="dinheiro recebido no mês" />
+        <StatCard icon={ArrowDownCircle} tone="danger" label={`Saídas de ${formatMonthName()}`}
+          value={formatCurrency(cash.expense)} hint="despesas pagas no mês" />
+        <StatCard icon={Scale} tone={cash.result < 0 ? "warning" : "success"} label="Resultado do mês"
+          value={formatCurrency(cash.result)}
+          hint={cash.result < 0 ? "saídas acima das entradas" : "entradas acima das saídas"} />
+        <StatCard icon={Wallet} tone={receivable > 0 ? "warning" : "neutral"} label="A receber"
+          value={formatCurrency(receivable)}
+          hint={receivableCount === 1 ? "1 ordem com saldo" : `${receivableCount} ordens com saldo`} />
       </div>
 
       <Card>

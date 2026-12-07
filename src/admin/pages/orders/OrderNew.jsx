@@ -7,6 +7,7 @@ import { ErrorState, Loading, PageHeader } from "../../components/ui/primitives"
 import { useToast } from "../../components/ui/toastContext";
 import { useAsync } from "../../hooks/useAsync";
 import { createOrder, emptyOrder, loadOrderOptions } from "../../services/orders";
+import { loadSettings } from "../../services/settings";
 
 export default function OrderNew() {
   const navigate = useNavigate();
@@ -15,8 +16,14 @@ export default function OrderNew() {
   // Permite abrir a ordem já com o cliente escolhido, vindo da ficha dele.
   const presetClient = params.get("cliente") ?? "";
 
-  const loader = useCallback(() => loadOrderOptions(presetClient || null), [presetClient]);
-  const { data: options, loading, error, reload } = useAsync(loader);
+  const loader = useCallback(async () => {
+    const [options, settings] = await Promise.all([
+      loadOrderOptions(presetClient || null),
+      loadSettings(),
+    ]);
+    return { options, defaultAttendance: settings.preferences.defaultAttendance };
+  }, [presetClient]);
+  const { data, loading, error, reload } = useAsync(loader);
 
   if (loading) return <Loading label="Carregando catálogos…" />;
   if (error) return <ErrorState message={error} onRetry={reload} />;
@@ -34,8 +41,12 @@ export default function OrderNew() {
       </PageHeader>
 
       <OrderForm
-        initialValues={{ ...emptyOrder, clientId: presetClient }}
-        options={options}
+        initialValues={{
+          ...emptyOrder,
+          clientId: presetClient,
+          attendanceType: data.defaultAttendance,
+        }}
+        options={data.options}
         submitLabel="Abrir ordem"
         onCancel={() => navigate("/admin/ordens")}
         onSubmit={async (values) => {

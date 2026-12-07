@@ -1,6 +1,6 @@
 import {
   ArrowLeft, Boxes, ClipboardX, ExternalLink, FileText, MessageCircle,
-  Pencil, Phone, Trash2, User,
+  Pencil, Phone, Trash2, User, Wallet,
 } from "lucide-react";
 import { useCallback, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
@@ -13,8 +13,9 @@ import NotFound from "../../components/ui/NotFound";
 import { Alert, Badge, Card, CardHeader, ErrorState, Loading, PageHeader } from "../../components/ui/primitives";
 import { useToast } from "../../components/ui/toastContext";
 import { useAsync } from "../../hooks/useAsync";
-import { formatCurrency, formatDateTime, formatPhone } from "../../lib/format";
-import { attendanceTypes, orderStatus } from "../../models";
+import { formatCurrency, formatDate, formatDateTime, formatPhone } from "../../lib/format";
+import { attendanceTypes, orderStatus, paymentMethods } from "../../models";
+import { getOrderPayment } from "../../services/cash";
 import {
   changeOrderStatus, getOrderView, removeOrder, withdrawStock,
 } from "../../services/orders";
@@ -25,8 +26,17 @@ export default function OrderDetail() {
   const navigate = useNavigate();
   const toast = useToast();
 
-  const loader = useCallback(() => getOrderView(id), [id]);
-  const { data: order, loading, error, reload } = useAsync(loader);
+  // Ordem e recebimento juntos: a ficha mostra os dois lados do mesmo valor.
+  const loader = useCallback(
+    async () => {
+      const [order, payment] = await Promise.all([getOrderView(id), getOrderPayment(id)]);
+      return { order, payment };
+    },
+    [id],
+  );
+  const { data, loading, error, reload } = useAsync(loader);
+  const order = data?.order;
+  const payment = data?.payment;
 
   const [changingStatus, setChangingStatus] = useState(false);
   // Cancelar nunca é de um clique: abre o diálogo já marcado, para ter motivo.
@@ -206,7 +216,7 @@ export default function OrderDetail() {
                 </p>
               </div>
               <button type="button" onClick={() => setConfirmingDelete(true)} disabled={busy || finished}
-                className="inline-flex items-center gap-2 rounded-xl border border-rose-300 bg-white px-4 py-2.5 text-sm font-semibold text-rose-700 transition-colors hover:bg-rose-50 disabled:cursor-not-allowed disabled:opacity-50">
+                className={buttonClass({ variant: "danger", size: "sm", className: "disabled:cursor-not-allowed disabled:opacity-50 disabled:hover:translate-y-0" })}>
                 <Trash2 className="size-4" aria-hidden="true" />
                 Excluir
               </button>
@@ -275,6 +285,64 @@ export default function OrderDetail() {
               </div>
             </dl>
           </Card>
+
+          {order.totals.total > 0 && payment && (
+            <Card className={!payment.settled && finished ? "border-amber-200 bg-amber-50/50" : ""}>
+              <CardHeader
+                title="Recebimento"
+                action={
+                  payment.settled
+                    ? <Badge tone="success">Recebida</Badge>
+                    : payment.partial
+                      ? <Badge tone="warning">Parcial</Badge>
+                      : <Badge tone="neutral">Em aberto</Badge>
+                }
+              />
+              <div className="px-5 py-5">
+                <dl>
+                  <Line label="Recebido" value={formatCurrency(payment.paid)} />
+                  <div className="mt-2 flex items-center justify-between border-t border-slate-200 pt-3">
+                    <dt className="font-display text-sm font-bold text-slate-900">Em aberto</dt>
+                    <dd className={`font-display text-xl font-bold tabular-nums ${
+                      payment.balance > 0 ? "text-amber-700" : "text-emerald-700"
+                    }`}>
+                      {formatCurrency(payment.balance)}
+                    </dd>
+                  </div>
+                </dl>
+
+                {payment.entries.length > 0 && (
+                  <ul className="mt-4 space-y-2 border-t border-slate-200/80 pt-4">
+                    {payment.entries.map((entry) => (
+                      <li key={entry.id} className="flex items-baseline justify-between gap-3 text-sm">
+                        <Link
+                          to={`/admin/caixa/${entry.id}/editar`}
+                          className="min-w-0 truncate text-slate-700 hover:text-blue-700"
+                        >
+                          {formatDate(entry.date)}
+                          <span className="mx-1.5 text-slate-300">·</span>
+                          {paymentMethods.find((m) => m.value === entry.method)?.label ?? entry.method}
+                        </Link>
+                        <span className="font-semibold whitespace-nowrap text-emerald-700 tabular-nums">
+                          {formatCurrency(entry.amount)}
+                        </span>
+                      </li>
+                    ))}
+                  </ul>
+                )}
+
+                {payment.balance > 0 && (
+                  <Link
+                    to={`/admin/caixa/novo?ordem=${order.id}`}
+                    className={buttonClass({ size: "sm", className: "mt-4 w-full" })}
+                  >
+                    <Wallet className="size-4" aria-hidden="true" />
+                    Registrar recebimento
+                  </Link>
+                )}
+              </div>
+            </Card>
+          )}
 
           {products.length > 0 && (
             <Card className={order.stockWithdrawn ? "" : "border-amber-200 bg-amber-50/50"}>

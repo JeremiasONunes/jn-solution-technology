@@ -1,6 +1,6 @@
 import { formatCep, formatCpf, formatCurrency, formatDate, formatDateTime, formatPhone } from "../../lib/format";
-import { attendanceTypes, billingTypes, orderStatus } from "../../models";
-import { company, companyContactLines } from "../../config/company";
+import { attendanceTypes, billingTypes, orderStatus, paymentMethods } from "../../models";
+import { companyContactLines, defaultCompany } from "../../config/company";
 import PrintLogo from "../brand/PrintLogo";
 
 /**
@@ -14,12 +14,12 @@ import PrintLogo from "../brand/PrintLogo";
  * anotação sua, o segundo mistura recado interno com andamento. Este documento
  * é o que o cliente leva.
  */
-/** `generatedAt` vem de fora: o documento é função pura das suas props. */
-export default function OrderDocument({ order, generatedAt }) {
+/** `company`, `payment` e `generatedAt` vêm de fora: o documento é função pura das suas props. */
+export default function OrderDocument({ order, company = defaultCompany, payment = null, generatedAt }) {
   const client = order.client;
   const status = orderStatus[order.status];
   const attendance = attendanceTypes.find((item) => item.value === order.attendanceType);
-  const contact = companyContactLines();
+  const contact = companyContactLines(company);
 
   const address = client
     ? [
@@ -35,7 +35,7 @@ export default function OrderDocument({ order, generatedAt }) {
     <article className="mx-auto w-[210mm] bg-white p-[14mm] text-[10.5pt] leading-snug text-slate-900 shadow-xl print:w-auto print:p-0 print:shadow-none">
       <header className="flex items-start justify-between gap-6 border-b-2 border-slate-900 pb-4">
         <div>
-          <PrintLogo />
+          <PrintLogo company={company} />
           {company.document && (
             <p className="mt-2 text-[9pt] text-slate-600">CNPJ/CPF: {company.document}</p>
           )}
@@ -113,6 +113,33 @@ export default function OrderDocument({ order, generatedAt }) {
         </Section>
       )}
 
+      {payment && payment.entries.length > 0 && (
+        <Section title="Recebimentos">
+          <table className="w-full border-collapse text-[10pt]">
+            <thead>
+              <tr className="border-b border-slate-400 text-left text-[8.5pt] tracking-wide text-slate-600 uppercase">
+                <th scope="col" className="py-1.5 font-semibold">Data</th>
+                <th scope="col" className="py-1.5 font-semibold">Forma de pagamento</th>
+                <th scope="col" className="w-28 py-1.5 text-right font-semibold">Valor</th>
+              </tr>
+            </thead>
+            <tbody>
+              {payment.entries.map((entry) => (
+                <tr key={entry.id} className="border-b border-slate-200">
+                  <td className="py-1.5 tabular-nums">{formatDate(entry.date)}</td>
+                  <td className="py-1.5">
+                    {paymentMethods.find((item) => item.value === entry.method)?.label ?? entry.method}
+                  </td>
+                  <td className="py-1.5 text-right font-medium tabular-nums">
+                    {formatCurrency(entry.amount)}
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </Section>
+      )}
+
       <section className="mt-5 flex justify-end break-inside-avoid">
         <dl className="w-[85mm]">
           <Total label="Serviços" value={formatCurrency(order.totals.services)} />
@@ -127,6 +154,20 @@ export default function OrderDocument({ order, generatedAt }) {
               {formatCurrency(order.totals.total)}
             </dd>
           </div>
+
+          {payment && payment.paid > 0 && (
+            <>
+              <Total label="Recebido" value={`− ${formatCurrency(payment.paid)}`} />
+              <div className="flex items-center justify-between border-t border-slate-400 pt-1.5">
+                <dt className="font-display text-[10pt] font-bold">
+                  {payment.settled ? "QUITADO" : "EM ABERTO"}
+                </dt>
+                <dd className="font-display text-[12pt] font-bold tabular-nums">
+                  {formatCurrency(payment.balance)}
+                </dd>
+              </div>
+            </>
+          )}
         </dl>
       </section>
 

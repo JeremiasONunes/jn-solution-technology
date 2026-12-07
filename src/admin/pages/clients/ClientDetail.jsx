@@ -204,7 +204,7 @@ export default function ClientDetail() {
                 type="button"
                 onClick={() => setConfirmingDelete(true)}
                 disabled={busy}
-                className="inline-flex items-center gap-2 rounded-xl border border-rose-300 bg-white px-4 py-2.5 text-sm font-semibold text-rose-700 transition-colors hover:bg-rose-50 disabled:opacity-60"
+                className={buttonClass({ variant: "danger", size: "sm", className: "disabled:opacity-60" })}
               >
                 <Trash2 className="size-4" aria-hidden="true" />
                 Excluir

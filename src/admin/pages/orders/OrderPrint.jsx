@@ -6,7 +6,9 @@ import OrderDocument from "../../components/orders/OrderDocument";
 import NotFound from "../../components/ui/NotFound";
 import { ErrorState, Loading } from "../../components/ui/primitives";
 import { useAsync } from "../../hooks/useAsync";
+import { getOrderPayment } from "../../services/cash";
 import { getOrderView } from "../../services/orders";
+import { loadSettings } from "../../services/settings";
 
 /**
  * Folha da ordem pronta para imprimir ou salvar em PDF.
@@ -18,8 +20,19 @@ import { getOrderView } from "../../services/orders";
  */
 export default function OrderPrint() {
   const { id } = useParams();
-  const loader = useCallback(() => getOrderView(id), [id]);
-  const { data: order, loading, error, reload } = useAsync(loader);
+  // Ordem e dados da empresa juntos: a folha só aparece quando os dois estão
+  // prontos, para o cabeçalho não piscar com o nome padrão antes do salvo.
+  const loader = useCallback(
+    async () => {
+      const [order, settings, payment] = await Promise.all([
+        getOrderView(id), loadSettings(), getOrderPayment(id),
+      ]);
+      return { order, company: settings.company, payment };
+    },
+    [id],
+  );
+  const { data, loading, error, reload } = useAsync(loader);
+  const order = data?.order;
   // Fixa o momento da geração: reimprimir a mesma folha não muda a data.
   const [generatedAt] = useState(() => new Date().toISOString());
 
@@ -75,7 +88,12 @@ export default function OrderPrint() {
         um vão em branco embaixo, porque a transformação não encolhe a caixa.
       */}
       <div className="overflow-x-auto pb-4 print:overflow-visible print:pb-0">
-        <OrderDocument order={order} generatedAt={generatedAt} />
+        <OrderDocument
+          order={order}
+          company={data.company}
+          payment={data.payment}
+          generatedAt={generatedAt}
+        />
       </div>
     </div>
   );

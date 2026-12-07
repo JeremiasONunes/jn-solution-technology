@@ -39,16 +39,6 @@ export function validatePhone(value, { optional = false } = {}) {
   return d.length === 10 || d.length === 11 ? null : "Telefone deve ter DDD e 8 ou 9 dígitos.";
 }
 
-export function validateNumber(value, { label = "Valor", min = 0, optional = false } = {}) {
-  if (value === "" || value === null || value === undefined) {
-    return optional ? null : `${label} é obrigatório.`;
-  }
-  const n = Number(value);
-  if (Number.isNaN(n)) return `${label} deve ser um número.`;
-  if (n < min) return `${label} não pode ser menor que ${min}.`;
-  return null;
-}
-
 /** Remove as chaves nulas: o formulário só tem erro se sobrar alguma. */
 export function collectErrors(map) {
   return Object.fromEntries(Object.entries(map).filter(([, message]) => message));

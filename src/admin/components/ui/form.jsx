@@ -95,3 +95,29 @@ export function FormSection({ title, description, children }) {
     </fieldset>
   );
 }
+
+/** Opção de liga/desliga. O rótulo é clicável e a dica fica alinhada ao texto. */
+export function CheckboxField({ label, hint, className = "", ...rest }) {
+  const id = useId();
+  return (
+    <div className={className}>
+      <div className="flex items-start gap-2.5">
+        <input
+          id={id}
+          type="checkbox"
+          aria-describedby={hint ? `${id}-hint` : undefined}
+          className="mt-0.5 size-4 shrink-0 accent-blue-600 focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-200"
+          {...rest}
+        />
+        <label htmlFor={id} className="text-sm font-medium text-slate-700">
+          {label}
+        </label>
+      </div>
+      {hint && (
+        <p id={`${id}-hint`} className="mt-1.5 ml-[26px] text-xs text-slate-500">
+          {hint}
+        </p>
+      )}
+    </div>
+  );
+}
