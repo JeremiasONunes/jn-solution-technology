@@ -1,4 +1,5 @@
 User-agent: *
 Allow: /
+Disallow: /admin
 
 Sitemap: https://jnsolucoestecnologicas.com.br/sitemap.xml

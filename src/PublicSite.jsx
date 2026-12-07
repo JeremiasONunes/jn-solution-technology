@@ -9,7 +9,8 @@ import Hero from "./sections/Hero";
 import Offers from "./sections/Offers";
 import Services from "./sections/Services";
 
-export default function App() {
+/** Site institucional. Conteúdo inalterado: só saiu de App.jsx para abrir espaço às rotas. */
+export default function PublicSite() {
   return (
     <>
       <Header />
