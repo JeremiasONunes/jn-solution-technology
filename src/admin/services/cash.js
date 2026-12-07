@@ -1,5 +1,5 @@
 import { formatCurrency, parseDecimal } from "../lib/format";
-import { cashPeriods, cashTypes, paymentMethods } from "../models";
+import { cashPeriods, cashTypes, paymentMethods, posCategory } from "../models";
 import { cashRepo, clientsRepo, ordersRepo, productsRepo } from "./db";
 import { orderLabel, orderTotals } from "./orders";
 import { adjustStock } from "./products";
@@ -104,6 +104,9 @@ export function validateEntry(values) {
     errors.method = "Escolha a forma de pagamento.";
   }
   if (!trim(values.category)) errors.category = "Informe a categoria.";
+  else if (isPosCategory(values.category) && !trim(values.saleId)) {
+    errors.category = `"${posCategory}" é a categoria das vendas do PDV e não se lança à mão. Registre a venda no PDV: ela baixa o estoque e lança a entrada aqui.`;
+  }
   if (!trim(values.description)) errors.description = "Descreva o lançamento.";
 
   return errors;
@@ -126,8 +129,28 @@ function normalize(values) {
 
 export const getEntry = (id) => cashRepo.get(id);
 
+/** Comparação tolerante: maiúsculas e espaços não devem servir de atalho. */
+export const isPosCategory = (category) =>
+  String(category ?? "").trim().toLowerCase() === posCategory.toLowerCase();
+
+/**
+ * A categoria das vendas do PDV só entra acompanhada do vínculo com a venda.
+ *
+ * A checagem vive aqui, no serviço, e não só no formulário: regra de negócio
+ * guardada na tela é sugestão, não regra.
+ */
+function assertCategoryAllowed(data) {
+  if (isPosCategory(data.category) && !data.saleId) {
+    throw new Error(
+      `"${posCategory}" é a categoria das vendas do PDV e não pode ser lançada à mão. ` +
+        "Registre a venda no PDV — ela dá baixa no estoque e lança a entrada no caixa.",
+    );
+  }
+}
+
 export async function createEntry(values) {
   const data = normalize(values);
+  assertCategoryAllowed(data);
   if (data.orderId) await assertWithinOrderBalance(data.orderId, data.amount, null);
   return cashRepo.create(data);
 }
@@ -135,6 +158,7 @@ export async function createEntry(values) {
 export async function updateEntry(id, values) {
   await assertNotFromSale(id, "editar");
   const data = normalize(values);
+  assertCategoryAllowed(data);
   if (data.orderId) await assertWithinOrderBalance(data.orderId, data.amount, id);
   return cashRepo.update(id, data);
 }
@@ -360,7 +384,11 @@ export function sortEntries(rows, sort = "data-desc") {
 /** Categorias já usadas, para o seletor sugerir o que você mesmo escreveu. */
 export function usedCategories(rows, type) {
   const found = new Set();
-  for (const row of rows ?? []) if (row.type === type && row.category) found.add(row.category);
+  for (const row of rows ?? []) {
+    // Sem o filtro, as vendas já registradas trariam a categoria reservada de
+    // volta para a lista de sugestões do formulário.
+    if (row.type === type && row.category && !isPosCategory(row.category)) found.add(row.category);
+  }
   return [...found].sort((a, b) => a.localeCompare(b, "pt-BR"));
 }
 

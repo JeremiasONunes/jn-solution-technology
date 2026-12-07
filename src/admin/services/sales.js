@@ -1,5 +1,5 @@
 import { formatSaleNumber, parseDecimal } from "../lib/format";
-import { paymentMethods } from "../models";
+import { paymentMethods, posCategory } from "../models";
 import { cashRepo, clientsRepo, productsRepo, salesRepo } from "./db";
 import { createEntry, today } from "./cash";
 import { adjustStock } from "./products";
@@ -170,7 +170,7 @@ export async function createSale(values) {
     date: data.date,
     amount: totals.total,
     method: data.method,
-    category: "Venda de produto",
+    category: posCategory,
     description: client ? `Venda ${label} — ${client.name}` : `Venda ${label}`,
     notes: data.notes,
     saleId: sale.id,

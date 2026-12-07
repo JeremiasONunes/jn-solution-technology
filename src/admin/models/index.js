@@ -169,11 +169,25 @@ export const paymentMethods = [
   { value: "boleto", label: "Boleto" },
 ];
 
-/** Sugestões de categoria. São texto livre: a lista orienta, não limita. */
+/**
+ * Categoria das vendas de produto. É do sistema, não sugestão: só o PDV
+ * escreve nela.
+ *
+ * Venda de produto lançada à mão no caixa não baixa estoque e não deixa
+ * registro do que foi vendido — o dinheiro aparece e a mercadoria não sai.
+ * Fechar essa porta é o que mantém o estoque e o caixa contando a mesma
+ * história.
+ */
+export const posCategory = "Venda de produto";
+
+/**
+ * Sugestões de categoria de entrada. São texto livre: a lista orienta, não
+ * limita — com a exceção de `posCategory`, que o caixa recusa.
+ */
 export const incomeCategories = [
   "Serviço prestado",
-  "Venda de produto",
-  "Venda de balcão",
+  "Contrato de suporte",
+  "Aporte do sócio",
   "Outras receitas",
 ];
 

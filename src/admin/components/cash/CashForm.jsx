@@ -1,8 +1,9 @@
 import { useState } from "react";
+import { Link } from "react-router-dom";
 import { buttonClass } from "../../../components/buttonStyles";
 import { formatCurrency } from "../../lib/format";
-import { cashTypeList, expenseCategories, incomeCategories, paymentMethods } from "../../models";
-import { emptyEntry, today, validateEntry } from "../../services/cash";
+import { cashTypeList, expenseCategories, incomeCategories, paymentMethods, posCategory } from "../../models";
+import { emptyEntry, isPosCategory, today, validateEntry } from "../../services/cash";
 import { Alert, Card, Spinner } from "../ui/primitives";
 import { Field, FormSection, SelectField, TextareaField } from "../ui/form";
 
@@ -12,6 +13,10 @@ import { Field, FormSection, SelectField, TextareaField } from "../ui/form";
  * O tipo governa a tela: saída não tem ordem de serviço para vincular, e as
  * categorias sugeridas trocam junto. Trocar o tipo limpa o vínculo, senão uma
  * despesa ficaria apontando para uma ordem como se fosse recebimento dela.
+ *
+ * Venda de produto não se lança aqui: é do PDV, que baixa o estoque junto. A
+ * tela avisa assim que você digita a categoria, em vez de deixar você preencher
+ * tudo para recusar no fim.
  */
 export default function CashForm({
   initialValues = emptyEntry,
@@ -60,7 +65,11 @@ export default function CashForm({
       ...(income ? options.categories.entrada : options.categories.saida),
       ...(income ? incomeCategories : expenseCategories),
     ]),
-  ];
+  ].filter((option) => !isPosCategory(option));
+
+  // Aviso imediato, antes de tentar salvar: a recusa vem do serviço de todo
+  // jeito, mas descobrir no fim do formulário é desperdício do seu tempo.
+  const reserved = isPosCategory(values.category) && !values.saleId;
 
   async function handleSubmit(event) {
     event.preventDefault();
@@ -154,6 +163,7 @@ export default function CashForm({
             placeholder={income ? "Serviço prestado" : "Peças e componentes"}
             hint="Escolha uma sugestão ou escreva uma nova."
             {...text("category")}
+            error={errors.category ?? (reserved ? `"${posCategory}" é do PDV.` : undefined)}
           />
           <Field
             label="Descrição"
@@ -163,6 +173,20 @@ export default function CashForm({
             {...text("description")}
           />
         </FormSection>
+
+        {reserved && (
+          <Alert tone="info" title="Venda de produto é registrada no PDV">
+            <p>
+              O PDV baixa o estoque e lança a entrada no caixa no mesmo ato. Lançado à mão aqui, o
+              dinheiro apareceria e a mercadoria não sairia do estoque.
+            </p>
+            <p className="mt-2">
+              <Link to="/admin/pdv" className="font-semibold text-blue-800 underline hover:no-underline">
+                Abrir o PDV
+              </Link>
+            </p>
+          </Alert>
+        )}
 
         {income && (
           <FormSection
@@ -219,7 +243,7 @@ export default function CashForm({
       <div className="flex flex-wrap items-center gap-3">
         <button
           type="submit"
-          disabled={saving}
+          disabled={saving || reserved}
           className={buttonClass({ size: "sm", className: "disabled:opacity-60 disabled:hover:translate-y-0" })}
         >
           {saving && <Spinner className="size-4 border-white/40 border-t-white" />}

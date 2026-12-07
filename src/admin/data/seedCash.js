@@ -1,8 +1,8 @@
 /**
  * Lançamentos de caixa de demonstração. Valores fictícios.
  *
- * Coerentes com as ordens semeadas, de propósito, para os três estados de
- * recebimento aparecerem na demonstração:
+ * Coerentes com as ordens e as vendas semeadas, de propósito. Os três estados
+ * de recebimento de ordem aparecem na demonstração:
  *
  *   os-001 (R$ 598,00)  recebida por inteiro
  *   os-002 (R$ 199,00)  recebida em parte — sobram R$ 99,00
@@ -17,8 +17,8 @@ export const seedCash = [
     category: "Energia e internet", description: "Energia elétrica e link dedicado",
     notes: "", orderId: null, createdAt: "2026-11-05T12:00:00.000Z" },
   { id: "cx-003", type: "entrada", date: "2026-11-07", amount: 299, method: "debito",
-    category: "Venda de produto", description: "SSD 480 GB vendido no balcão",
-    notes: "", orderId: null, createdAt: "2026-11-07T15:20:00.000Z" },
+    category: "Venda de produto", description: "Venda VD-2026-0001",
+    notes: "", orderId: null, saleId: "vd-001", createdAt: "2026-11-07T15:20:00.000Z" },
   { id: "cx-004", type: "entrada", date: "2026-11-09", amount: 598, method: "pix",
     category: "Serviço prestado", description: "Recebimento da OS-2026-0001",
     notes: "Pago na entrega, na própria empresa.", orderId: "os-001",
@@ -34,8 +34,8 @@ export const seedCash = [
     notes: "Cliente ficou de pagar o restante na próxima visita.", orderId: "os-002",
     createdAt: "2026-11-14T14:35:00.000Z" },
   { id: "cx-008", type: "entrada", date: "2026-11-17", amount: 349, method: "pix",
-    category: "Venda de produto", description: "Fonte ATX 500W",
-    notes: "", orderId: null, createdAt: "2026-11-17T16:00:00.000Z" },
+    category: "Venda de produto", description: "Venda VD-2026-0002",
+    notes: "", orderId: null, saleId: "vd-002", createdAt: "2026-11-17T16:00:00.000Z" },
   { id: "cx-009", type: "saida", date: "2026-11-18", amount: 389, method: "credito",
     category: "Ferramentas e equipamentos", description: "Estação de solda e ponteiras",
     notes: "", orderId: null, createdAt: "2026-11-18T11:25:00.000Z" },
@@ -45,11 +45,11 @@ export const seedCash = [
   { id: "cx-011", type: "saida", date: "2026-11-26", amount: 120, method: "dinheiro",
     category: "Combustível e deslocamento", description: "Combustível dos atendimentos em domicílio",
     notes: "", orderId: null, createdAt: "2026-11-26T09:15:00.000Z" },
-  { id: "cx-012", type: "entrada", date: "2026-11-27", amount: 185, method: "dinheiro",
-    category: "Venda de balcão", description: "Cabos, adaptadores e mouse sem fio",
-    notes: "", orderId: null, createdAt: "2026-11-27T17:45:00.000Z" },
+  { id: "cx-012", type: "entrada", date: "2026-11-27", amount: 199, method: "dinheiro",
+    category: "Venda de produto", description: "Venda VD-2026-0003",
+    notes: "", orderId: null, saleId: "vd-003", createdAt: "2026-11-27T17:45:00.000Z" },
   { id: "cx-013", type: "entrada", date: "2026-11-30", amount: 230, method: "dinheiro",
-    category: "Venda de balcão", description: "Teclado mecânico e suporte de notebook",
+    category: "Serviço prestado", description: "Limpeza e otimização — atendimento avulso no balcão",
     notes: "", orderId: null, createdAt: "2026-11-30T16:20:00.000Z" },
 
   /* ------------------------------ dezembro ------------------------------- */
@@ -63,11 +63,11 @@ export const seedCash = [
     category: "Energia e internet", description: "Energia elétrica e link dedicado",
     notes: "", orderId: null, createdAt: "2026-12-02T12:00:00.000Z" },
   { id: "cx-017", type: "entrada", date: "2026-12-02", amount: 419, method: "debito",
-    category: "Venda de produto", description: "Roteador Wi-Fi 6 AX1500",
-    notes: "", orderId: null, createdAt: "2026-12-02T15:10:00.000Z" },
+    category: "Venda de produto", description: "Venda VD-2026-0004",
+    notes: "", orderId: null, saleId: "vd-004", createdAt: "2026-12-02T15:10:00.000Z" },
   { id: "cx-018", type: "entrada", date: "2026-12-03", amount: 149, method: "dinheiro",
-    category: "Venda de produto", description: "Venda VD-2026-0001",
-    notes: "", orderId: null, saleId: "vd-001", createdAt: "2026-12-03T11:30:00.000Z" },
+    category: "Venda de produto", description: "Venda VD-2026-0006",
+    notes: "", orderId: null, saleId: "vd-006", createdAt: "2026-12-03T11:30:00.000Z" },
   { id: "cx-019", type: "saida", date: "2026-12-04", amount: 370, method: "pix",
     category: "Peças e componentes", description: "Compra de estoque — Fonte ATX 500W 80 Plus",
     notes: "Duas unidades, nota 4471.", orderId: null, productId: "prd-003",
@@ -79,15 +79,15 @@ export const seedCash = [
     category: "Combustível e deslocamento", description: "Combustível — visita técnica na clínica",
     notes: "", orderId: null, createdAt: "2026-12-05T08:40:00.000Z" },
   { id: "cx-022", type: "entrada", date: "2026-12-05", amount: 299, method: "credito",
-    category: "Venda de produto", description: "Venda VD-2026-0002 — Rafael Teixeira Lopes",
-    notes: "", orderId: null, saleId: "vd-002", createdAt: "2026-12-05T16:45:00.000Z" },
+    category: "Venda de produto", description: "Venda VD-2026-0007 — Rafael Teixeira Lopes",
+    notes: "", orderId: null, saleId: "vd-007", createdAt: "2026-12-05T16:45:00.000Z" },
   { id: "cx-023", type: "entrada", date: "2026-12-06", amount: 500, method: "credito",
-    category: "Venda de produto", description: "Venda VD-2026-0003 — Camila Souza Barreto",
-    notes: "", orderId: null, saleId: "vd-003", createdAt: "2026-12-06T15:00:00.000Z" },
+    category: "Venda de produto", description: "Venda VD-2026-0008 — Camila Souza Barreto",
+    notes: "", orderId: null, saleId: "vd-008", createdAt: "2026-12-06T15:00:00.000Z" },
   { id: "cx-024", type: "entrada", date: "2026-12-06", amount: 180, method: "dinheiro",
     category: "Serviço prestado", description: "Limpeza interna em domicílio",
     notes: "", orderId: null, createdAt: "2026-12-06T18:30:00.000Z" },
   { id: "cx-025", type: "entrada", date: "2026-12-07", amount: 219, method: "pix",
-    category: "Venda de produto", description: "Memória RAM 8 GB DDR4",
-    notes: "", orderId: null, createdAt: "2026-12-07T10:15:00.000Z" },
+    category: "Venda de produto", description: "Venda VD-2026-0009",
+    notes: "", orderId: null, saleId: "vd-009", createdAt: "2026-12-07T10:15:00.000Z" },
 ];
