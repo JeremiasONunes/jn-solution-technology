@@ -5,6 +5,7 @@ import { LogoMark } from "../../components/Logo";
 import { Field } from "../components/ui/form";
 import { Spinner } from "../components/ui/primitives";
 import { useAuth } from "../auth/useAuth";
+import { firebaseEnabled } from "../services/firebase";
 import { collectErrors, required, validateEmail } from "../lib/validation";
 
 export default function Login() {
@@ -105,12 +106,17 @@ export default function Login() {
           </button>
         </form>
 
-        <p className="mt-5 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-xs leading-relaxed text-amber-900">
-          <strong className="font-semibold">Ambiente de demonstração.</strong> Acesse com{" "}
-          <span className="font-mono">admin@jnunestech.com.br</span> e senha{" "}
-          <span className="font-mono">jnunes2026</span>. A validação acontece no navegador e não
-          substitui autenticação real.
-        </p>
+        {/* O aviso só existe no modo de demonstração: com o Firebase ligado ele
+            estaria divulgando uma senha que, além de não funcionar, não deveria
+            estar escrita em lugar nenhum. */}
+        {!firebaseEnabled && (
+          <p className="mt-5 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-xs leading-relaxed text-amber-900">
+            <strong className="font-semibold">Ambiente de demonstração.</strong> Acesse com{" "}
+            <span className="font-mono">admin@jnunestech.com.br</span> e senha{" "}
+            <span className="font-mono">jnunes2026</span>. A validação acontece no navegador e não
+            substitui autenticação real.
+          </p>
+        )}
       </div>
     </div>
   );

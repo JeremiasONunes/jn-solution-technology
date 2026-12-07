@@ -4,15 +4,18 @@ import { seedOrders } from "../data/seedOrders";
 import { seedProducts } from "../data/seedProducts";
 import { seedSales } from "../data/seedSales";
 import { seedServices } from "../data/seedServices";
-import { readKey, writeKey } from "./storage";
+import { cashRepo, clientsRepo, ordersRepo, productsRepo, salesRepo, servicesRepo, settingsStore } from "./db";
 
 /**
  * Cópia de segurança dos dados do painel.
  *
- * Enquanto tudo vive no localStorage do navegador, exportar é a única forma de
- * não perder o cadastro: limpar os dados do site, trocar de navegador ou de
- * computador apaga tudo. O arquivo JSON é o backup — e também o caminho para
- * levar os dados para a máquina da loja.
+ * No navegador, exportar é a única forma de não perder o cadastro: limpar os
+ * dados do site ou trocar de computador apaga tudo. Na nuvem o Firebase já
+ * guarda, mas o arquivo continua valendo — é o que permite sair do Firebase se
+ * um dia você quiser, e é por ele que os dados do navegador sobem para lá.
+ *
+ * Passa pelos repositórios, não pelo armazenamento: é o mesmo código exportando
+ * e importando nos dois backends.
  *
  * A importação substitui, não mistura: juntar duas bases geraria ids repetidos
  * e ordens apontando para clientes que não existem.
@@ -22,27 +25,31 @@ import { readKey, writeKey } from "./storage";
 export const BACKUP_VERSION = 1;
 
 const collections = [
-  { key: "clients", label: "Clientes", seed: seedClients },
-  { key: "products", label: "Produtos", seed: seedProducts },
-  { key: "services", label: "Serviços", seed: seedServices },
-  { key: "orders", label: "Ordens de serviço", seed: seedOrders },
-  { key: "sales", label: "Vendas de balcão", seed: seedSales },
-  { key: "cash", label: "Lançamentos de caixa", seed: seedCash },
+  { key: "clients", label: "Clientes", seed: seedClients, repo: clientsRepo },
+  { key: "products", label: "Produtos", seed: seedProducts, repo: productsRepo },
+  { key: "services", label: "Serviços", seed: seedServices, repo: servicesRepo },
+  { key: "orders", label: "Ordens de serviço", seed: seedOrders, repo: ordersRepo },
+  { key: "sales", label: "Vendas de balcão", seed: seedSales, repo: salesRepo },
+  { key: "cash", label: "Lançamentos de caixa", seed: seedCash, repo: cashRepo },
 ];
+
+const clone = (value) => JSON.parse(JSON.stringify(value));
 
 /** Quantos registros existem hoje em cada coleção. */
 export async function countRecords() {
-  return collections.map(({ key, label }) => ({
-    key,
-    label,
-    count: (readKey(key, []) ?? []).length,
-  }));
+  return Promise.all(
+    collections.map(async ({ key, label, repo }) => ({
+      key,
+      label,
+      count: (await repo.list()).length,
+    })),
+  );
 }
 
 export async function exportData() {
   const data = {};
-  for (const { key } of collections) data[key] = readKey(key, []) ?? [];
-  const settings = readKey("settings", null);
+  for (const { key, repo } of collections) data[key] = await repo.list();
+  const settings = await settingsStore.read(null);
   if (settings) data.settings = settings;
 
   return {
@@ -116,19 +123,21 @@ export function parseBackup(text) {
  * com metade dos antigos deixaria ordens apontando para clientes que saíram.
  */
 export async function importData(data) {
-  for (const { key } of collections) writeKey(key, Array.isArray(data[key]) ? data[key] : []);
-  if (data.settings && typeof data.settings === "object") writeKey("settings", data.settings);
+  for (const { key, repo } of collections) {
+    await repo.replaceAll(Array.isArray(data[key]) ? data[key] : []);
+  }
+  if (data.settings && typeof data.settings === "object") await settingsStore.write(data.settings);
   return countRecords();
 }
 
 /** Volta aos dados de demonstração. Não mexe nas configurações da empresa. */
 export async function restoreDemo() {
-  for (const { key, seed } of collections) writeKey(key, JSON.parse(JSON.stringify(seed)));
+  for (const { seed, repo } of collections) await repo.replaceAll(clone(seed));
   return countRecords();
 }
 
-/** Esvazia as quatro coleções. Não mexe nas configurações da empresa. */
+/** Esvazia todas as coleções. Não mexe nas configurações da empresa. */
 export async function wipeRecords() {
-  for (const { key } of collections) writeKey(key, []);
+  for (const { repo } of collections) await repo.replaceAll([]);
   return countRecords();
 }

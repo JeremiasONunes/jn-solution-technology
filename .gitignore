@@ -22,3 +22,14 @@ dist-ssr
 *.njsproj
 *.sln
 *.sw?
+
+# Credenciais locais do Firebase. O .env.example fica versionado; o .env, não —
+# cada ambiente tem o seu, e na Vercel os valores entram pelo painel.
+.env
+.env.local
+.env.*.local
+!.env.example
+
+# Firebase CLI
+.firebase/
+firebase-debug.log

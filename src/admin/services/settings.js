@@ -1,5 +1,5 @@
 import { defaultCompany, localPhoneDigits, withCountryCode } from "../config/company";
-import { readKey, writeKey } from "./storage";
+import { settingsStore } from "./db";
 
 /**
  * Configurações do painel.
@@ -8,11 +8,9 @@ import { readKey, writeKey } from "./storage";
  * preferência nova criada depois não quebra uma configuração já salva, porque
  * o valor que falta vem do padrão em vez de virar `undefined`.
  *
- * Assíncrono como o resto da camada de dados, para virar `GET /settings` sem
- * mexer em nenhuma tela.
+ * Passa pelo `settingsStore`, que é localStorage ou um documento no Firestore
+ * conforme o backend configurado. Esta camada não sabe qual dos dois é.
  */
-
-const KEY = "settings";
 
 /** Preferências que realmente mudam o comportamento do painel. */
 export const defaultPreferences = {
@@ -25,7 +23,7 @@ export const defaultPreferences = {
 };
 
 export async function loadSettings() {
-  const saved = readKey(KEY, null);
+  const saved = await settingsStore.read(null);
   return {
     company: { ...defaultCompany, ...(saved?.company ?? {}) },
     preferences: { ...defaultPreferences, ...(saved?.preferences ?? {}) },
@@ -39,7 +37,7 @@ export async function saveSettings(patch) {
     company: { ...current.company, ...(patch.company ?? {}) },
     preferences: { ...current.preferences, ...(patch.preferences ?? {}) },
   };
-  writeKey(KEY, next);
+  await settingsStore.write(next);
   return next;
 }
 

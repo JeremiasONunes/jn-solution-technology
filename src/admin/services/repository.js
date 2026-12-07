@@ -1,11 +1,15 @@
 import { hasKey, readKey, writeKey } from "./storage";
 
 /**
- * CRUD genérico sobre uma coleção.
+ * CRUD genérico sobre uma coleção, guardado no navegador.
  *
- * Todos os métodos são assíncronos de propósito: hoje resolvem na hora, lendo
- * do localStorage, mas a assinatura é a mesma de uma chamada HTTP. Trocar por
- * `fetch` depois não exige mexer em nenhuma tela.
+ * Este é um dos dois adaptadores do mesmo contrato; o outro é
+ * `firestoreRepository.js`. `db.js` escolhe qual usar. Os métodos são
+ * assíncronos porque o outro lado é uma chamada de rede de verdade — manter a
+ * assinatura idêntica é o que permite trocar o backend sem tocar em tela.
+ *
+ * Qualquer método novo aqui tem de nascer nos dois adaptadores no mesmo
+ * commit, senão o painel quebra só na nuvem.
  */
 
 const uid = () =>
@@ -60,6 +64,30 @@ export function createRepository(collection) {
       if (next.length === rows.length) return false;
       write(next);
       return true;
+    },
+
+    /** Troca o conteúdo inteiro da coleção. Base da importação de backup. */
+    async replaceAll(rows) {
+      write(clone(rows));
+      return rows.length;
+    },
+  };
+}
+
+/**
+ * Registro único, para o que não é lista — hoje só as configurações.
+ *
+ * Existe para que `settings.js` pare de falar com o localStorage direto: na
+ * nuvem o mesmo registro é um documento só, e a tela não precisa saber disso.
+ */
+export function createDocStore(key) {
+  return {
+    async read(fallback = null) {
+      return readKey(key, fallback);
+    },
+    async write(value) {
+      writeKey(key, clone(value));
+      return value;
     },
   };
 }
