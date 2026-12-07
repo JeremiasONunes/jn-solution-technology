@@ -1,5 +1,5 @@
 const base =
-  "inline-flex items-center justify-center gap-2 rounded-xl font-semibold whitespace-nowrap " +
+  "inline-flex items-center justify-center gap-2 font-semibold whitespace-nowrap " +
   "transition duration-300 ease-out hover:-translate-y-0.5 active:translate-y-0 active:scale-[0.98] " +
   "focus-visible:outline-offset-4";
 
@@ -15,6 +15,12 @@ const variants = {
     "border border-blue-600/30 bg-white/60 text-blue-700 hover:border-blue-600/60 hover:bg-blue-50",
 };
 
+// A pílula é a forma da barra de navegação; o resto do site usa o canto padrão.
+const shapes = {
+  default: "rounded-xl",
+  pill: "rounded-full",
+};
+
 const sizes = {
   sm: "h-10 px-4 text-sm",
   md: "h-12 px-6 text-[15px]",
@@ -22,6 +28,6 @@ const sizes = {
 };
 
 /** Classes padronizadas para links e botões de ação. */
-export function buttonClass({ variant = "primary", size = "md", className = "" } = {}) {
-  return [base, variants[variant], sizes[size], className].filter(Boolean).join(" ");
+export function buttonClass({ variant = "primary", size = "md", shape = "default", className = "" } = {}) {
+  return [base, shapes[shape], variants[variant], sizes[size], className].filter(Boolean).join(" ");
 }

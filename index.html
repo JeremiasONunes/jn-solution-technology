@@ -62,14 +62,14 @@
       }
     </script>
 
-    <!-- Foto principal (LCP): pré-carregada para não esperar o JavaScript.
-         imagesizes deve ser igual ao atributo sizes do carrossel (Hero.jsx). -->
+    <!-- Escudo 3D do Hero (LCP): pré-carregado para não esperar o JavaScript.
+         imagesizes deve ser igual ao atributo sizes do <img> (JnShield3D.jsx). -->
     <link
       rel="preload"
       as="image"
-      href="/src/assets/images/hero-manutencao-1024.webp"
-      imagesrcset="/src/assets/images/hero-manutencao-480.webp 480w, /src/assets/images/hero-manutencao-640.webp 640w, /src/assets/images/hero-manutencao-1024.webp 1024w"
-      imagesizes="(min-width: 1280px) 27rem, (min-width: 1024px) 36vw, 64vw"
+      href="/src/assets/images/jn-escudo-3d-380.webp"
+      imagesrcset="/src/assets/images/jn-escudo-3d-380.webp 380w, /src/assets/images/jn-escudo-3d-560.webp 560w"
+      imagesizes="(min-width: 1280px) 22rem, (min-width: 1024px) 19rem, (min-width: 640px) 17rem, 16rem"
       fetchpriority="high"
     />
   </head>

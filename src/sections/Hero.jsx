@@ -2,12 +2,11 @@ import { ArrowDown, MessageCircle } from "lucide-react";
 import { buttonClass } from "../components/buttonStyles";
 import Container from "../components/Container";
 import { GlassGlow } from "../components/glass";
-import PhotoStack from "../components/PhotoStack";
+import JnShield3D from "../components/JnShield3D";
 import Reveal from "../components/Reveal";
 import WhatsAppLink from "../components/WhatsAppLink";
 import { whatsappMessages } from "../config/site";
 import { heroHighlights } from "../data/company";
-import { heroPhotos } from "../data/heroPhotos";
 
 export default function Hero() {
   return (
@@ -68,13 +67,9 @@ export default function Hero() {
           </Reveal>
         </div>
 
-        <Reveal delay={120} className="order-first lg:order-none">
-          <PhotoStack
-            photos={heroPhotos}
-            label="Fotos de atendimentos da JN"
-            sizes="(min-width: 1280px) 27rem, (min-width: 1024px) 36vw, 64vw"
-          />
-        </Reveal>
+        <div className="order-first lg:order-none">
+          <JnShield3D />
+        </div>
       </Container>
     </section>
   );

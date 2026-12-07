@@ -1,4 +1,4 @@
-import { Menu, X } from "lucide-react";
+import { ArrowUpRight, Menu, X } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { navLinks, whatsappMessages } from "../config/site";
 import { useActiveSection } from "../hooks/useActiveSection";
@@ -10,6 +10,11 @@ import WhatsAppLink from "./WhatsAppLink";
 
 const sectionIds = navLinks.map((link) => link.id);
 
+/*
+ * Barra flutuante em pílula: não encosta nas bordas e deixa o conteúdo passar
+ * desfocado por trás. A sombra se aprofunda ao rolar, para a barra se destacar
+ * quando há conteúdo embaixo dela.
+ */
 export default function Header() {
   const [open, setOpen] = useState(false);
   const toggleRef = useRef(null);
@@ -38,118 +43,136 @@ export default function Header() {
   }, [open]);
 
   const closeMenu = () => setOpen(false);
-  const solid = scrolled || open;
+  const raised = scrolled || open;
 
   return (
-    <header
-      className={`fixed inset-x-0 top-0 z-50 border-b transition-[background-color,border-color,backdrop-filter] duration-300 ${
-        solid
-          ? "border-slate-200/80 bg-white/80 backdrop-blur-xl"
-          : "border-transparent bg-transparent"
-      }`}
-    >
+    /* O header só "existe" onde há pílula: o resto da faixa deixa o clique passar. */
+    <header className="pointer-events-none fixed inset-x-0 top-0 z-50 pt-3 sm:pt-4">
       <a
         href="#conteudo"
-        className="sr-only rounded-lg bg-blue-600 px-4 py-2 text-sm font-semibold text-white focus:not-sr-only focus:absolute focus:top-3 focus:left-3"
+        className="pointer-events-auto sr-only rounded-full bg-blue-600 px-4 py-2 text-sm font-semibold text-white focus:not-sr-only focus:absolute focus:top-3 focus:left-5"
       >
         Pular para o conteúdo
       </a>
 
-      <Container className="flex h-16 items-center justify-between gap-6 sm:h-20">
-        <a href="#inicio" aria-label="JNunes Tech Soluções — voltar ao início" onClick={closeMenu}>
-          <Logo />
-        </a>
-
-        <nav aria-label="Navegação principal" className="hidden lg:block">
-          <ul className="flex items-center gap-1">
-            {navLinks.map(({ id, label }) => {
-              const isActive = active === id;
-              return (
-                <li key={id}>
-                  <a
-                    href={`#${id}`}
-                    aria-current={isActive ? "location" : undefined}
-                    className={`relative rounded-lg px-4 py-2 text-[15px] font-medium transition-colors duration-200 ${
-                      isActive ? "text-slate-900" : "text-slate-600 hover:text-slate-900"
-                    }`}
-                  >
-                    {label}
-                    <span
-                      className={`absolute inset-x-4 -bottom-0.5 h-0.5 rounded-full bg-blue-600 transition-transform duration-300 ${
-                        isActive ? "scale-x-100" : "scale-x-0"
-                      }`}
-                      aria-hidden="true"
-                    />
-                  </a>
-                </li>
-              );
-            })}
-          </ul>
-        </nav>
-
-        <div className="flex items-center gap-2">
-          <WhatsAppLink
-            message={whatsappMessages.general}
-            className={buttonClass({ variant: "outline", size: "sm", className: "max-sm:hidden" })}
+      <Container>
+        <div
+          className={`pointer-events-auto grid h-16 grid-cols-[auto_1fr_auto] items-center gap-4 rounded-full border border-white/80 pr-2 pl-4 backdrop-blur-xl transition-[background-color,box-shadow] duration-300 sm:pl-6 ${
+            raised
+              ? "bg-white/90 shadow-[0_14px_34px_-12px_rgb(15_23_42/0.20)] ring-1 ring-slate-200/80"
+              : "bg-white/70 shadow-[0_8px_24px_-14px_rgb(15_23_42/0.14)] ring-1 ring-slate-200/60"
+          }`}
+        >
+          <a
+            href="#inicio"
+            aria-label="JNunes Tech Soluções — voltar ao início"
+            onClick={closeMenu}
+            className="shrink-0 rounded-full"
           >
-            Fale conosco
-          </WhatsAppLink>
+            <Logo />
+          </a>
 
-          <button
-            ref={toggleRef}
-            type="button"
-            onClick={() => setOpen((value) => !value)}
-            aria-expanded={open}
-            aria-controls="menu-mobile"
-            aria-label={open ? "Fechar menu" : "Abrir menu"}
-            className="flex size-11 items-center justify-center rounded-xl border border-slate-200 bg-white text-slate-900 transition-colors hover:bg-slate-50 lg:hidden"
-          >
-            {open ? <X className="size-5" aria-hidden="true" /> : <Menu className="size-5" aria-hidden="true" />}
-          </button>
-        </div>
-      </Container>
-
-      {/* Menu mobile: recolhe via grid-rows para animar altura sem medir o DOM */}
-      <div
-        id="menu-mobile"
-        inert={!open}
-        className={`grid transition-[grid-template-rows,opacity] duration-300 ease-out lg:hidden ${
-          open ? "grid-rows-[1fr] opacity-100" : "grid-rows-[0fr] opacity-0"
-        }`}
-      >
-        <div className="overflow-hidden">
-          <Container className="pt-2 pb-6">
-            <nav aria-label="Navegação mobile">
-              <ul className="space-y-1 border-t border-slate-200/80 pt-4">
-                {navLinks.map(({ id, label }) => (
+          {/* coluna central: os links ficam centrados na barra, não encostados no logo */}
+          <nav aria-label="Navegação principal" className="hidden justify-center lg:flex">
+            <ul className="flex items-center gap-1">
+              {navLinks.map(({ id, label }) => {
+                const isActive = active === id;
+                return (
                   <li key={id}>
                     <a
                       href={`#${id}`}
-                      onClick={closeMenu}
-                      aria-current={active === id ? "location" : undefined}
-                      className={`flex items-center justify-between rounded-xl px-4 py-3 text-base font-medium transition-colors ${
-                        active === id
-                          ? "bg-blue-50 text-slate-900"
-                          : "text-slate-700 hover:bg-slate-50 hover:text-slate-900"
+                      aria-current={isActive ? "location" : undefined}
+                      className={`relative block rounded-full px-3.5 py-2 text-[15px] font-medium transition-colors duration-200 ${
+                        isActive ? "text-slate-900" : "text-slate-600 hover:text-slate-900"
                       }`}
                     >
                       {label}
-                      {active === id && <span className="size-1.5 rounded-full bg-blue-600" aria-hidden="true" />}
+                      <span
+                        className={`absolute inset-x-3.5 bottom-1 h-0.5 origin-center rounded-full bg-blue-600 transition-transform duration-300 ${
+                          isActive ? "scale-x-100" : "scale-x-0"
+                        }`}
+                        aria-hidden="true"
+                      />
                     </a>
                   </li>
-                ))}
-              </ul>
-            </nav>
+                );
+              })}
+            </ul>
+          </nav>
+
+          <div className="flex items-center justify-end gap-2">
             <WhatsAppLink
               message={whatsappMessages.general}
-              onClick={closeMenu}
-              className={buttonClass({ className: "mt-4 w-full sm:hidden" })}
+              className={buttonClass({
+                shape: "pill",
+                size: "sm",
+                className: "h-11 px-5 max-sm:hidden",
+              })}
             >
               Fale conosco
+              <ArrowUpRight className="size-4" aria-hidden="true" />
             </WhatsAppLink>
-          </Container>
+
+            <button
+              ref={toggleRef}
+              type="button"
+              onClick={() => setOpen((value) => !value)}
+              aria-expanded={open}
+              aria-controls="menu-mobile"
+              aria-label={open ? "Fechar menu" : "Abrir menu"}
+              className="flex size-11 items-center justify-center rounded-full border border-slate-200 bg-white text-slate-900 transition-colors hover:bg-slate-50 lg:hidden"
+            >
+              {open ? <X className="size-5" aria-hidden="true" /> : <Menu className="size-5" aria-hidden="true" />}
+            </button>
+          </div>
         </div>
-      </div>
+
+        {/* Menu mobile: painel solto abaixo da pílula.
+            Recolhe via grid-rows para animar a altura sem medir o DOM; as
+            margens negativas dão espaço para a sombra não ser cortada. */}
+        <div
+          id="menu-mobile"
+          inert={!open}
+          className={`-mx-2 grid px-2 transition-[grid-template-rows,opacity] duration-300 ease-out lg:hidden ${
+            open ? "grid-rows-[1fr] opacity-100" : "grid-rows-[0fr] opacity-0"
+          }`}
+        >
+          <div className="overflow-hidden pb-5">
+            <div className="pointer-events-auto mt-2 rounded-3xl border border-white/80 bg-white/90 p-2 shadow-[0_18px_40px_-16px_rgb(15_23_42/0.25)] ring-1 ring-slate-200/70 backdrop-blur-xl">
+              <nav aria-label="Navegação mobile">
+                <ul className="space-y-1">
+                  {navLinks.map(({ id, label }) => (
+                    <li key={id}>
+                      <a
+                        href={`#${id}`}
+                        onClick={closeMenu}
+                        aria-current={active === id ? "location" : undefined}
+                        className={`flex items-center justify-between rounded-2xl px-4 py-3 text-base font-medium transition-colors ${
+                          active === id
+                            ? "bg-blue-50 text-slate-900"
+                            : "text-slate-700 hover:bg-slate-50 hover:text-slate-900"
+                        }`}
+                      >
+                        {label}
+                        {active === id && <span className="size-1.5 rounded-full bg-blue-600" aria-hidden="true" />}
+                      </a>
+                    </li>
+                  ))}
+                </ul>
+              </nav>
+
+              <WhatsAppLink
+                message={whatsappMessages.general}
+                onClick={closeMenu}
+                className={buttonClass({ shape: "pill", className: "mt-2 w-full sm:hidden" })}
+              >
+                Fale conosco
+                <ArrowUpRight className="size-4" aria-hidden="true" />
+              </WhatsAppLink>
+            </div>
+          </div>
+        </div>
+      </Container>
     </header>
   );
 }
