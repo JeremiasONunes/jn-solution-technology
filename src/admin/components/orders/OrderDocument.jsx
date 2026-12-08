@@ -220,8 +220,10 @@ export default function OrderDocument({
           Termo de retirada e guarda do equipamento
         </h2>
         <ol className="mt-1 columns-2 gap-x-5 list-decimal pl-4 text-[8pt] leading-tight text-slate-800">
-          {storageTermLines(terms).map((line) => (
-            <li key={line} className="mb-1 break-inside-avoid">{line}</li>
+          {storageTermLines(terms, company.name).map((line, index) => (
+            <li key={`${index}-${line.slice(0, 24)}`} className="mb-1 break-inside-avoid">
+              {line}
+            </li>
           ))}
         </ol>
       </section>

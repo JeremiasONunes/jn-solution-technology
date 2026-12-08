@@ -1,5 +1,5 @@
 import { defaultCompany, localPhoneDigits, withCountryCode } from "../config/company";
-import { defaultTerms } from "../config/terms";
+import { defaultStorageClause, defaultTerms } from "../config/terms";
 import { parseDecimal } from "../lib/format";
 import { settingsStore } from "./db";
 
@@ -82,23 +82,43 @@ export function normalizeCompany(values) {
 export function validateTerms(values) {
   const errors = {};
 
-  const days = Math.trunc(Number(values.storageGraceDays));
-  if (!Number.isFinite(days) || days < 1) {
-    errors.storageGraceDays = "Informe o prazo em dias, a partir de 1.";
-  } else if (days > 365) {
-    errors.storageGraceDays = "O prazo não pode passar de 365 dias.";
-  }
+  const prazo = daysError(values.storageGraceDays);
+  if (prazo) errors.storageGraceDays = prazo;
+
+  const extra = daysError(values.storageFinalNoticeDays);
+  if (extra) errors.storageFinalNoticeDays = extra;
 
   if (parseDecimal(values.storageDailyFee) < 0) {
     errors.storageDailyFee = "A taxa não pode ser negativa.";
   }
 
+  if (!clauseItems(values.storageClause).length) {
+    errors.storageClause = "A cláusula não pode ficar vazia. Use \"Voltar ao texto padrão\" se quiser recomeçar.";
+  }
+
   return errors;
 }
 
+function daysError(value) {
+  const days = Math.trunc(Number(value));
+  if (!Number.isFinite(days) || days < 1) return "Informe o prazo em dias, a partir de 1.";
+  if (days > 365) return "O prazo não pode passar de 365 dias.";
+  return null;
+}
+
+/** Uma linha preenchida é um item; linha em branco não vira item numerado. */
+const clauseItems = (text) =>
+  String(text ?? "")
+    .split("\n")
+    .map((line) => line.trim())
+    .filter(Boolean);
+
 export function normalizeTerms(values) {
+  const items = clauseItems(values.storageClause);
   return {
     storageGraceDays: Math.trunc(Number(values.storageGraceDays)) || defaultTerms.storageGraceDays,
+    storageFinalNoticeDays: Math.trunc(Number(values.storageFinalNoticeDays)) || defaultTerms.storageFinalNoticeDays,
     storageDailyFee: parseDecimal(values.storageDailyFee),
+    storageClause: items.length ? items.join("\n") : defaultStorageClause,
   };
 }

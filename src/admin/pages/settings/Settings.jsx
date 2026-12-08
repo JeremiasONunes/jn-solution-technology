@@ -34,7 +34,7 @@ export default function Settings() {
       />
 
       <CompanyForm company={data.settings.company} />
-      <TermsForm terms={data.settings.terms} />
+      <TermsForm terms={data.settings.terms} company={data.settings.company} />
       <PreferencesForm preferences={data.settings.preferences} />
       <DataManager counts={data.counts} />
       <BackendCard />
