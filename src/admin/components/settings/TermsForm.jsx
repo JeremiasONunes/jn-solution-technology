@@ -113,11 +113,6 @@ export default function TermsForm({ terms }) {
                 <li key={line}>{line}</li>
               ))}
             </ol>
-            <p className="mt-2 text-xs text-slate-500">
-              O texto cita os arts. 627, 628 e 644 do Código Civil. Vale passar a redação por
-              um advogado antes de usar em volume — cláusula de contrato de adesão abusiva é
-              nula, e a nulidade só aparece quando o cliente contesta.
-            </p>
           </section>
         </div>
       </Card>
