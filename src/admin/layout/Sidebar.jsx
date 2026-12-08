@@ -1,6 +1,9 @@
-import { X } from "lucide-react";
+import { LogOut, X } from "lucide-react";
+import { useState } from "react";
 import { NavLink } from "react-router-dom";
 import { LogoMark } from "../../components/Logo";
+import { useAuth } from "../auth/useAuth";
+import { useToast } from "../components/ui/toastContext";
 import { adminNav } from "./navigation";
 
 /**
@@ -8,6 +11,22 @@ import { adminNav } from "./navigation";
  * de ferramenta. No desktop fica fixa; no mobile vira gaveta sobre o conteúdo.
  */
 export default function Sidebar({ open, onClose }) {
+  const { logout } = useAuth();
+  const toast = useToast();
+  const [leaving, setLeaving] = useState(false);
+
+  /* Com o Firebase, sair é uma chamada de rede e pode falhar. Engolir o erro
+     deixaria a pessoa achando que saiu, com a sessão aberta na máquina. */
+  async function handleLogout() {
+    setLeaving(true);
+    try {
+      await logout();
+    } catch {
+      toast.error("Não foi possível sair agora. Verifique a conexão e tente de novo.");
+      setLeaving(false);
+    }
+  }
+
   const link = ({ isActive }) =>
     `flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium transition-colors ${
       isActive
@@ -63,9 +82,20 @@ export default function Sidebar({ open, onClose }) {
           </ul>
         </nav>
 
-        <p className="border-t border-white/10 px-5 py-4 text-[11px] leading-relaxed text-slate-500">
-          Ambiente de demonstração. Os dados ficam salvos apenas neste navegador.
-        </p>
+        {/* Sair mora aqui, e não no topo: é a última ação da lista, longe dos
+            botões que a pessoa usa o tempo todo. A classe é a mesma dos itens
+            de navegação, para ler como parte da barra. */}
+        <div className="border-t border-white/10 p-3">
+          <button
+            type="button"
+            onClick={handleLogout}
+            disabled={leaving}
+            className="flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium text-slate-400 transition-colors hover:bg-white/5 hover:text-slate-100 disabled:cursor-not-allowed disabled:opacity-60"
+          >
+            <LogOut className="size-[18px] shrink-0" aria-hidden="true" strokeWidth={1.75} />
+            {leaving ? "Saindo…" : "Sair"}
+          </button>
+        </div>
       </aside>
     </>
   );

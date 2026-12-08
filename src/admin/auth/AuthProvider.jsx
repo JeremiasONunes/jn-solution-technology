@@ -1,38 +1,24 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { firebaseEnabled } from "../services/firebase";
-import { readKey, removeKey, writeKey } from "../services/storage";
 import { AuthContext } from "./context";
-import { mockUsers } from "./credentials";
 import { describeAuthError, signIn, signOutSession, watchSession } from "./firebaseAuth";
 
-const SESSION_KEY = "session";
-
 /**
- * Sessão do painel, com dois modos.
+ * Sessão do painel, pelo Firebase Authentication.
  *
- * Com o Firebase configurado, quem manda é o Authentication: a sessão vive no
- * SDK, sobrevive ao recarregamento e o acesso depende do documento `users`.
- * Sem o Firebase, cai nas credenciais de demonstração do pacote — que não são
- * autenticação e estão aqui apenas para o painel rodar em qualquer máquina.
+ * Não existe mais login de demonstração. Aquelas credenciais ficavam dentro do
+ * pacote que o navegador baixa: qualquer pessoa que abrisse o site conseguia
+ * lê-las, e a "validação" acontecia na máquina de quem estava tentando entrar.
+ * Sem o Firebase configurado o painel simplesmente não abre — que é o
+ * comportamento certo, porque entrar sem servidor nunca significou nada.
  *
- * O resto da aplicação consome `user`, `loading`, `login` e `logout` sem saber
- * qual dos dois está ligado.
+ * Quem autoriza de fato é o documento `users/{uid}`, conferido em
+ * `firebaseAuth.js` e cobrado de novo pelas regras do Firestore.
  */
-
-async function authenticateLocal(email, password) {
-  const found = mockUsers.find(
-    (user) => user.email.toLowerCase() === String(email).trim().toLowerCase() && user.password === password,
-  );
-  if (!found) return null;
-  const { password: _omit, ...safeUser } = found;
-  return safeUser;
-}
-
 export function AuthProvider({ children }) {
-  /* No modo local o localStorage é síncrono: a sessão já existe na primeira
-     renderização, e ler aqui evita o piscar do login ao recarregar. No modo
-     Firebase não há resposta ainda — daí `loading` começar verdadeiro. */
-  const [user, setUser] = useState(() => (firebaseEnabled ? null : readKey(SESSION_KEY, null)));
+  const [user, setUser] = useState(null);
+  /* O Firebase só sabe se há sessão depois de consultar o armazenamento local.
+     Sem configuração não há o que esperar, e a tela de login explica o motivo. */
   const [loading, setLoading] = useState(firebaseEnabled);
 
   useEffect(() => {
@@ -44,35 +30,20 @@ export function AuthProvider({ children }) {
   }, []);
 
   const login = useCallback(async (email, password) => {
-    if (firebaseEnabled) {
-      let session;
-      try {
-        session = await signIn(email, password);
-      } catch (error) {
-        throw new Error(describeAuthError(error));
-      }
-      /* O observador também vai receber esta sessão, mas só depois de outra ida
-         ao Firestore. Aplicar agora evita a tela de login piscar de volta. */
-      setUser(session);
-      setLoading(false);
-      return session;
+    let session;
+    try {
+      session = await signIn(email, password);
+    } catch (error) {
+      throw new Error(describeAuthError(error));
     }
-
-    const session = await authenticateLocal(email, password);
-    if (!session) throw new Error("E-mail ou senha incorretos.");
-    writeKey(SESSION_KEY, session);
+    /* O observador também recebe esta sessão, mas só depois de outra ida ao
+       Firestore. Aplicar agora evita a tela de login piscar de volta. */
     setUser(session);
+    setLoading(false);
     return session;
   }, []);
 
-  const logout = useCallback(async () => {
-    if (firebaseEnabled) {
-      await signOutSession();
-      return;
-    }
-    removeKey(SESSION_KEY);
-    setUser(null);
-  }, []);
+  const logout = useCallback(() => signOutSession(), []);
 
   const value = useMemo(() => ({ user, loading, login, logout }), [user, loading, login, logout]);
 

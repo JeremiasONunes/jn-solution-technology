@@ -1,9 +1,10 @@
 /**
  * Acesso bruto ao localStorage, com namespace e tolerância a falhas.
  *
- * Tudo passa por aqui: nenhum outro arquivo deve tocar em `localStorage`
- * diretamente. Quando entrar um backend, só este módulo e `repository.js`
- * mudam — as telas continuam iguais.
+ * Só `repository.js` fala com este módulo; nenhum outro arquivo deve tocar em
+ * `localStorage` diretamente. Com o Firebase configurado, o painel inteiro
+ * passa pelo Firestore e nada aqui é usado em produção — o adaptador local
+ * sobrevive porque é o dublê que permite testar a camada de serviços sem rede.
  */
 
 const PREFIX = "jnt.admin.";

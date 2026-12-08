@@ -5,8 +5,25 @@ import { LogoMark } from "../../components/Logo";
 import { Field } from "../components/ui/form";
 import { Spinner } from "../components/ui/primitives";
 import { useAuth } from "../auth/useAuth";
-import { firebaseEnabled } from "../services/firebase";
+import { firebaseEnabled, missingFirebaseKeys } from "../services/firebase";
 import { collectErrors, required, validateEmail } from "../lib/validation";
+
+/** Sem as variáveis de ambiente não há login possível; o formulário seria uma promessa falsa. */
+function SemConfiguracao() {
+  return (
+    <div className="grid min-h-dvh place-items-center bg-canvas px-5 py-12">
+      <div className="w-full max-w-[28rem] rounded-2xl border border-amber-200 bg-amber-50 p-6 text-sm text-amber-900">
+        <p className="font-semibold">O painel não está conectado ao servidor</p>
+        <p className="mt-2 leading-relaxed">
+          Faltam as variáveis de ambiente do Firebase:{" "}
+          <span className="font-mono">{missingFirebaseKeys.join(", ")}</span>. Preencha o arquivo{" "}
+          <span className="font-mono">.env</span> conforme o <span className="font-mono">.env.example</span>{" "}
+          e reinicie o servidor. Na Vercel, elas ficam em Settings &gt; Environment Variables.
+        </p>
+      </div>
+    </div>
+  );
+}
 
 export default function Login() {
   const { user, loading: sessionLoading, login } = useAuth();
@@ -18,6 +35,7 @@ export default function Login() {
   const [failure, setFailure] = useState("");
   const [submitting, setSubmitting] = useState(false);
 
+  if (!firebaseEnabled) return <SemConfiguracao />;
   if (sessionLoading) return null;
   if (user) return <Navigate to={location.state?.from?.pathname ?? "/admin"} replace />;
 
@@ -106,17 +124,7 @@ export default function Login() {
           </button>
         </form>
 
-        {/* O aviso só existe no modo de demonstração: com o Firebase ligado ele
-            estaria divulgando uma senha que, além de não funcionar, não deveria
-            estar escrita em lugar nenhum. */}
-        {!firebaseEnabled && (
-          <p className="mt-5 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-xs leading-relaxed text-amber-900">
-            <strong className="font-semibold">Ambiente de demonstração.</strong> Acesse com{" "}
-            <span className="font-mono">admin@jnunestech.com.br</span> e senha{" "}
-            <span className="font-mono">jnunes2026</span>. A validação acontece no navegador e não
-            substitui autenticação real.
-          </p>
-        )}
+
       </div>
     </div>
   );

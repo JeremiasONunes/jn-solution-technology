@@ -1,4 +1,4 @@
-import { LogOut, Menu } from "lucide-react";
+import { Menu } from "lucide-react";
 import { useEffect, useState } from "react";
 import { Outlet, useLocation } from "react-router-dom";
 import { initials } from "../lib/format";
@@ -7,9 +7,9 @@ import { bootstrapDatabase } from "../services/db";
 import Sidebar from "./Sidebar";
 import { adminNav } from "./navigation";
 
-/** Casca do painel: barra lateral fixa, topo com identificação e saída. */
+/** Casca do painel: barra lateral fixa com a navegação e a saída, topo com identificação. */
 export default function AdminLayout() {
-  const { user, logout } = useAuth();
+  const { user } = useAuth();
   const [menuOpen, setMenuOpen] = useState(false);
   const location = useLocation();
 
@@ -52,15 +52,6 @@ export default function AdminLayout() {
             >
               {initials(user?.name ?? "")}
             </span>
-            <button
-              type="button"
-              onClick={logout}
-              className="rounded-xl border border-slate-200 bg-white p-2.5 text-slate-600 transition-colors hover:bg-slate-50 hover:text-slate-900"
-              aria-label="Sair do painel"
-              title="Sair"
-            >
-              <LogOut className="size-[18px]" aria-hidden="true" />
-            </button>
           </div>
         </header>
 
