@@ -16,7 +16,7 @@ export default function SaleReceipt({ sale, company = defaultCompany, generatedA
   const cancelled = sale.status === "cancelada";
 
   return (
-    <article className="mx-auto w-[210mm] bg-white p-[14mm] text-[10.5pt] leading-snug text-slate-900 shadow-xl print:w-auto print:p-0 print:shadow-none">
+    <article className="mx-auto w-[210mm] bg-white p-[14mm] text-[10.5pt] leading-snug text-slate-900 shadow-xl print:shadow-none">
       <header className="flex items-start justify-between gap-6 border-b-2 border-slate-900 pb-4">
         <div>
           <PrintLogo company={company} />

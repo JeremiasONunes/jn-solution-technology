@@ -120,13 +120,19 @@
 
 /*
  * Impressão de documentos do painel (ordem de serviço).
- * A folha é A4 com 14 mm de margem; o resto do desenho vem das utilidades
- * `print:` nos próprios componentes.
+ *
+ * A folha é A4 sem margem de página: a margem visual vem do padding de 14 mm
+ * do próprio documento. Com a margem no `@page`, a altura útil mudava com a
+ * configuração da impressora e a geometria da tela deixava de ser igual à da
+ * folha — a medida que decide a escala do documento vale justamente porque as
+ * duas são a mesma caixa.
+ *
+ * O resto do desenho vem das utilidades `print:` nos próprios componentes.
  */
 @media print {
   @page {
     size: A4;
-    margin: 14mm;
+    margin: 0;
   }
 
   html,

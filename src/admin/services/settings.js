@@ -1,4 +1,6 @@
 import { defaultCompany, localPhoneDigits, withCountryCode } from "../config/company";
+import { defaultTerms } from "../config/terms";
+import { parseDecimal } from "../lib/format";
 import { settingsStore } from "./db";
 
 /**
@@ -27,6 +29,7 @@ export async function loadSettings() {
   return {
     company: { ...defaultCompany, ...(saved?.company ?? {}) },
     preferences: { ...defaultPreferences, ...(saved?.preferences ?? {}) },
+    terms: { ...defaultTerms, ...(saved?.terms ?? {}) },
   };
 }
 
@@ -36,6 +39,7 @@ export async function saveSettings(patch) {
   const next = {
     company: { ...current.company, ...(patch.company ?? {}) },
     preferences: { ...current.preferences, ...(patch.preferences ?? {}) },
+    terms: { ...current.terms, ...(patch.terms ?? {}) },
   };
   await settingsStore.write(next);
   return next;
@@ -70,5 +74,31 @@ export function normalizeCompany(values) {
     address: String(values.address ?? "").trim(),
     city: String(values.city ?? "").trim(),
     site: String(values.site ?? "").trim(),
+  };
+}
+
+/* --------------------------- termos da impressão -------------------------- */
+
+export function validateTerms(values) {
+  const errors = {};
+
+  const days = Math.trunc(Number(values.storageGraceDays));
+  if (!Number.isFinite(days) || days < 1) {
+    errors.storageGraceDays = "Informe o prazo em dias, a partir de 1.";
+  } else if (days > 365) {
+    errors.storageGraceDays = "O prazo não pode passar de 365 dias.";
+  }
+
+  if (parseDecimal(values.storageDailyFee) < 0) {
+    errors.storageDailyFee = "A taxa não pode ser negativa.";
+  }
+
+  return errors;
+}
+
+export function normalizeTerms(values) {
+  return {
+    storageGraceDays: Math.trunc(Number(values.storageGraceDays)) || defaultTerms.storageGraceDays,
+    storageDailyFee: parseDecimal(values.storageDailyFee),
   };
 }

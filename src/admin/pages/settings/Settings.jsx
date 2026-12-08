@@ -2,6 +2,7 @@ import BackendCard from "../../components/settings/BackendCard";
 import CompanyForm from "../../components/settings/CompanyForm";
 import DataManager from "../../components/settings/DataManager";
 import PreferencesForm from "../../components/settings/PreferencesForm";
+import TermsForm from "../../components/settings/TermsForm";
 import { ErrorState, Loading, PageHeader } from "../../components/ui/primitives";
 import { useAsync } from "../../hooks/useAsync";
 import { countRecords } from "../../services/backup";
@@ -29,10 +30,11 @@ export default function Settings() {
     <div className="space-y-6">
       <PageHeader
         title="Configurações"
-        description="Dados que saem nos documentos do cliente, preferências do painel e cópia de segurança do cadastro."
+        description="Dados e termos que saem nos documentos do cliente, preferências do painel e cópia de segurança do cadastro."
       />
 
       <CompanyForm company={data.settings.company} />
+      <TermsForm terms={data.settings.terms} />
       <PreferencesForm preferences={data.settings.preferences} />
       <DataManager counts={data.counts} />
       <BackendCard />

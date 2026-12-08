@@ -6,6 +6,7 @@ import OrderDocument from "../../components/orders/OrderDocument";
 import NotFound from "../../components/ui/NotFound";
 import { ErrorState, Loading } from "../../components/ui/primitives";
 import { useAsync } from "../../hooks/useAsync";
+import { useFitToPage } from "../../hooks/useFitToPage";
 import { getOrderPayment } from "../../services/cash";
 import { getOrderView } from "../../services/orders";
 import { loadSettings } from "../../services/settings";
@@ -27,12 +28,13 @@ export default function OrderPrint() {
       const [order, settings, payment] = await Promise.all([
         getOrderView(id), loadSettings(), getOrderPayment(id),
       ]);
-      return { order, company: settings.company, payment };
+      return { order, company: settings.company, terms: settings.terms, payment };
     },
     [id],
   );
   const { data, loading, error, reload } = useAsync(loader);
   const order = data?.order;
+  const fit = useFitToPage({ signature: id });
   // Fixa o momento da geração: reimprimir a mesma folha não muda a data.
   const [generatedAt] = useState(() => new Date().toISOString());
 
@@ -72,8 +74,22 @@ export default function OrderPrint() {
 
         <div className="flex flex-wrap items-center gap-3">
           <p className="max-w-xs text-xs text-slate-600">
-            Para gerar o PDF, escolha <strong className="font-semibold">Salvar como PDF</strong> no
-            destino da impressão.
+            {fit.overflows ? (
+              <>
+                A ordem é longa e vai usar <strong className="font-semibold">duas folhas</strong>.
+                Encurtar o diagnóstico ou a solução traz tudo para uma.
+              </>
+            ) : fit.scale < 1 ? (
+              <>
+                Reduzida a <strong className="font-semibold">{Math.round(fit.scale * 100)}%</strong>{" "}
+                para caber em uma folha.
+              </>
+            ) : (
+              <>
+                Para gerar o PDF, escolha{" "}
+                <strong className="font-semibold">Salvar como PDF</strong> no destino da impressão.
+              </>
+            )}
           </p>
           <button type="button" onClick={() => window.print()} className={buttonClass({ size: "sm" })}>
             <Printer className="size-4" aria-hidden="true" />
@@ -83,17 +99,23 @@ export default function OrderPrint() {
       </div>
 
       {/*
-        A folha mantém os 210 mm reais do A4 para ser fiel ao que sai impresso.
-        Em tela estreita ela rola na horizontal — reduzir com `scale` deixaria
-        um vão em branco embaixo, porque a transformação não encolhe a caixa.
+        A folha mantém os 210 mm reais do A4 para ser fiel ao que sai impresso;
+        em tela estreita ela rola na horizontal.
+
+        `useFitToPage` é dono do `zoom` deste nó: quando o conteúdo passa da
+        altura da folha, ele encolhe o documento até caber. A redução vale para
+        a tela também, de propósito — o que se vê aqui é o que sai impresso.
       */}
       <div className="overflow-x-auto pb-4 print:overflow-visible print:pb-0">
-        <OrderDocument
-          order={order}
-          company={data.company}
-          payment={data.payment}
-          generatedAt={generatedAt}
-        />
+        <div ref={fit.ref} className="mx-auto w-[210mm]">
+          <OrderDocument
+            order={order}
+            company={data.company}
+            terms={data.terms}
+            payment={data.payment}
+            generatedAt={generatedAt}
+          />
+        </div>
       </div>
     </div>
   );
