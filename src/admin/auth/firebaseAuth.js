@@ -1,4 +1,11 @@
-import { onAuthStateChanged, signInWithEmailAndPassword, signOut } from "firebase/auth";
+import {
+  browserSessionPersistence,
+  indexedDBLocalPersistence,
+  onAuthStateChanged,
+  setPersistence,
+  signInWithEmailAndPassword,
+  signOut,
+} from "firebase/auth";
 import { doc, getDoc } from "firebase/firestore";
 import { getDb, getFirebaseAuth } from "../services/firebase";
 
@@ -47,15 +54,21 @@ async function loadProfile(account) {
   };
 }
 
-export async function signIn(email, password) {
-  const credential = await signInWithEmailAndPassword(
-    getFirebaseAuth(),
-    String(email).trim(),
-    password,
-  );
+/**
+ * `lembrar` decide onde o SDK guarda a sessão, e precisa ser definido ANTES do
+ * login: a persistência não move o que já foi gravado.
+ *
+ * Marcado usa `indexedDBLocalPersistence`, que é exatamente o padrão do SDK no
+ * navegador — então ligar esta opção não desconecta quem já estava dentro.
+ * Desmarcado, a sessão morre junto com a aba: é o modo para máquina emprestada.
+ */
+export async function signIn(email, password, lembrar = true) {
+  const auth = getFirebaseAuth();
+  await setPersistence(auth, lembrar ? indexedDBLocalPersistence : browserSessionPersistence);
+  const credential = await signInWithEmailAndPassword(auth, String(email).trim(), password);
   const session = await loadProfile(credential.user);
   if (!session) {
-    await signOut(getFirebaseAuth());
+    await signOut(auth);
     throw new Error(NO_ACCESS);
   }
   return session;

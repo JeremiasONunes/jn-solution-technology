@@ -29,10 +29,10 @@ export function AuthProvider({ children }) {
     });
   }, []);
 
-  const login = useCallback(async (email, password) => {
+  const login = useCallback(async (email, password, lembrar = true) => {
     let session;
     try {
-      session = await signIn(email, password);
+      session = await signIn(email, password, lembrar);
     } catch (error) {
       throw new Error(describeAuthError(error));
     }

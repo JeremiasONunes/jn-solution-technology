@@ -1,4 +1,5 @@
-import { useId } from "react";
+import { Eye, EyeOff } from "lucide-react";
+import { useId, useState } from "react";
 
 /**
  * Campos de formulário. Cada um recebe `error` e cuida sozinho de ligar
@@ -45,6 +46,43 @@ export function Field({ label, error, hint, required, className, ...rest }) {
         className={`${control} ${tone(error)}`}
         {...rest}
       />
+    </Wrapper>
+  );
+}
+
+/**
+ * Campo de senha com botão de mostrar e ocultar.
+ *
+ * Deixar conferir o que foi digitado reduz erro de digitação — e erro de
+ * digitação em senha é a causa mais comum de "não consigo entrar". O rótulo do
+ * botão muda junto com o estado, porque um ícone sozinho não diz a um leitor
+ * de tela se a senha está à mostra ou escondida.
+ */
+export function PasswordField({ label, error, hint, required, className, ...rest }) {
+  const id = useId();
+  const [visivel, setVisivel] = useState(false);
+  const Icone = visivel ? EyeOff : Eye;
+
+  return (
+    <Wrapper id={id} label={label} error={error} hint={hint} required={required} className={className}>
+      <div className="relative">
+        <input
+          id={id}
+          type={visivel ? "text" : "password"}
+          aria-invalid={error ? true : undefined}
+          aria-describedby={error ? `${id}-error` : hint ? `${id}-hint` : undefined}
+          className={`${control} ${tone(error)} pr-11`}
+          {...rest}
+        />
+        <button
+          type="button"
+          onClick={() => setVisivel((v) => !v)}
+          aria-label={visivel ? "Ocultar senha" : "Mostrar senha"}
+          className="absolute inset-y-0 right-0 grid w-11 place-items-center rounded-r-xl text-slate-500 transition-colors hover:text-slate-800 focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-200"
+        >
+          <Icone className="size-[18px]" aria-hidden="true" />
+        </button>
+      </div>
     </Wrapper>
   );
 }

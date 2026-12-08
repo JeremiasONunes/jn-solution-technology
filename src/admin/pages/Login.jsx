@@ -2,7 +2,7 @@ import { LogIn } from "lucide-react";
 import { useState } from "react";
 import { Navigate, useLocation, useNavigate } from "react-router-dom";
 import { LogoMark } from "../../components/Logo";
-import { Field } from "../components/ui/form";
+import { CheckboxField, Field, PasswordField } from "../components/ui/form";
 import { Spinner } from "../components/ui/primitives";
 import { useAuth } from "../auth/useAuth";
 import { firebaseEnabled, missingFirebaseKeys } from "../services/firebase";
@@ -30,7 +30,9 @@ export default function Login() {
   const navigate = useNavigate();
   const location = useLocation();
 
-  const [form, setForm] = useState({ email: "", password: "" });
+  /* Marcado por padrão: é o que o SDK já fazia antes de existir a opção, então
+     ganhar a caixa não muda o comportamento de quem já usa o painel. */
+  const [form, setForm] = useState({ email: "", password: "", lembrar: true });
   const [errors, setErrors] = useState({});
   const [failure, setFailure] = useState("");
   const [submitting, setSubmitting] = useState(false);
@@ -54,7 +56,7 @@ export default function Login() {
 
     setSubmitting(true);
     try {
-      await login(form.email, form.password);
+      await login(form.email, form.password, form.lembrar);
       navigate(location.state?.from?.pathname ?? "/admin", { replace: true });
     } catch (error) {
       setFailure(error.message);
@@ -102,16 +104,23 @@ export default function Login() {
             required
           />
 
-          <Field
+          <PasswordField
             className="mt-4"
             label="Senha"
-            type="password"
             autoComplete="current-password"
             placeholder="••••••••"
             value={form.password}
             onChange={set("password")}
             error={errors.password}
             required
+          />
+
+          <CheckboxField
+            className="mt-4"
+            label="Continuar conectado"
+            hint="Desmarque em computador emprestado: a sessão termina ao fechar o navegador."
+            checked={form.lembrar}
+            onChange={(event) => setForm((f) => ({ ...f, lembrar: event.target.checked }))}
           />
 
           <button
