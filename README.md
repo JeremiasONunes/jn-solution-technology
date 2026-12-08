@@ -75,7 +75,12 @@ O Vite só relê o `.env` quando o servidor é reiniciado.
 ```text
 public/
   404.html             página de erro estática, com CSS embutido
-  favicon*.png/ico     escudo JN
+  site.webmanifest     instalação na tela inicial e splash do Android
+  favicon.ico          16/32/48 num arquivo só
+  favicon-48/96.png    ícone da aba
+  apple-touch-icon.png 180px, fundo branco sólido — iOS ignora transparência
+  icon-192/512.png     ícones do manifest
+  icon-512-maskable    recuado para caber no recorte circular do Android
   jn-logo-mark-96.webp logo usada no header, no painel e na 404
   og-image.jpg  robots.txt  sitemap.xml
 
@@ -109,6 +114,17 @@ src/
 ```
 
 Para editar textos do site, prefira `config/` e `data/`; as seções só apresentam.
+
+### Regerar os ícones
+
+Todos os ícones saem de **`src/assets/images/jn-escudo-3d-560.webp`**, que é a fonte da logo. Ao trocar a logo, é esse arquivo que muda — e os sete ícones precisam ser regerados a partir dele, senão o site mostra a logo nova e o celular continua com a antiga.
+
+A geração usa `sharp` (instalado com `--no-save`, porque é ferramenta de build e não dependência da aplicação; qualquer `npm install` o remove). Pontos que não são óbvios:
+
+- **`apple-touch-icon.png` precisa de fundo sólido.** O iOS não respeita transparência e compõe sobre preto.
+- **O ícone maskable recua mais** (62% contra 90%): o Android recorta num círculo e a área segura é só o centro.
+- **`effort: 10` no PNG reduz ~75% do arquivo sem perda** — ele controla o esforço do codificador, não a qualidade.
+- O `favicon.ico` é um contêiner de três PNGs (16, 32, 48) empacotados à mão; `sharp` não escreve `.ico`.
 
 ## O painel
 
