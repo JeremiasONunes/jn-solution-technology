@@ -1,0 +1,247 @@
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="robots" content="noindex, follow" />
+    <meta name="theme-color" content="#F6F8FB" />
+    <meta name="color-scheme" content="light" />
+
+    <title>Página não encontrada | JNunes Tech Solution</title>
+    <meta name="description" content="O endereço acessado não existe neste site. Volte ao início ou fale com a JNunes Tech Solution." />
+
+    <link rel="icon" href="/favicon.ico" sizes="48x48" />
+    <link rel="icon" type="image/png" sizes="96x96" href="/favicon-96.png" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+
+    <!--
+      Página estática, com o CSS embutido de propósito.
+
+      O Tailwind do site sai num arquivo com hash no nome, que muda a cada
+      publicação; uma página fora do build não tem como apontar para ele sem
+      quebrar no próximo deploy. Então o visual é reproduzido aqui a partir dos
+      mesmos tokens de `src/styles/globals.css`. São poucas regras, não
+      dependem de nada e a página abre sem um único pedido extra — que é o
+      comportamento certo para um erro.
+
+      Ao mexer na paleta do site, os valores abaixo precisam acompanhar.
+    -->
+    <style>
+      :root {
+        --canvas: #f6f8fb;
+        --ink: #0f172a;
+        --muted: #475569;
+        --faint: #64748b;
+        --line: #e2e8f0;
+        --accent: #2563eb;
+        --accent-strong: #1d4ed8;
+      }
+
+      *, *::before, *::after { box-sizing: border-box; }
+
+      html { -webkit-tap-highlight-color: transparent; }
+
+      body {
+        margin: 0;
+        min-height: 100dvh;
+        display: grid;
+        place-items: center;
+        padding: 3rem 1.25rem;
+        background: var(--canvas);
+        color: #1e293b;
+        font-family: "Roboto Variable", "Roboto", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+        -webkit-font-smoothing: antialiased;
+        text-rendering: optimizeLegibility;
+        position: relative;
+        isolation: isolate;
+        overflow-x: clip;
+      }
+
+      /* Quadriculado esmaecido nas bordas: a mesma utilidade `bg-grid` do site. */
+      body::before {
+        content: "";
+        position: absolute;
+        inset: 0;
+        z-index: -2;
+        background-image:
+          linear-gradient(to right, rgb(15 23 42 / 0.045) 1px, transparent 1px),
+          linear-gradient(to bottom, rgb(15 23 42 / 0.045) 1px, transparent 1px);
+        background-size: 56px 56px;
+        -webkit-mask-image: radial-gradient(ellipse 70% 60% at 50% 35%, #000 40%, transparent 100%);
+        mask-image: radial-gradient(ellipse 70% 60% at 50% 35%, #000 40%, transparent 100%);
+      }
+
+      /* Luz ambiente difusa, como no topo do site e na tela de login. */
+      body::after {
+        content: "";
+        position: absolute;
+        top: -8rem;
+        left: 50%;
+        z-index: -1;
+        width: 34rem;
+        height: 34rem;
+        transform: translateX(-50%);
+        border-radius: 9999px;
+        background: linear-gradient(to top right, rgb(186 230 253 / 0.7), rgb(238 242 255 / 0.6));
+        filter: blur(90px);
+        pointer-events: none;
+      }
+
+      main {
+        width: 100%;
+        max-width: 34rem;
+        text-align: center;
+      }
+
+      .marca {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.75rem;
+        text-decoration: none;
+      }
+
+      .marca img { width: 3rem; height: 3rem; object-fit: contain; }
+
+      .marca span {
+        font-size: 1.125rem;
+        font-weight: 700;
+        letter-spacing: -0.01em;
+        color: var(--ink);
+      }
+
+      .codigo {
+        margin: 2.25rem 0 0;
+        font-size: 0.8125rem;
+        font-weight: 600;
+        letter-spacing: 0.08em;
+        text-transform: uppercase;
+        color: var(--faint);
+      }
+
+      h1 {
+        margin: 0.75rem 0 0;
+        font-size: clamp(1.75rem, 6vw, 2.5rem);
+        font-weight: 700;
+        letter-spacing: -0.015em;
+        line-height: 1.15;
+        color: var(--ink);
+        text-wrap: balance;
+      }
+
+      .texto {
+        margin: 1rem auto 0;
+        max-width: 30rem;
+        font-size: 1rem;
+        line-height: 1.65;
+        color: var(--muted);
+        text-wrap: pretty;
+      }
+
+      .acoes {
+        margin-top: 2.25rem;
+        display: flex;
+        flex-wrap: wrap;
+        justify-content: center;
+        gap: 0.75rem;
+      }
+
+      .botao {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        height: 3rem;
+        padding: 0 1.5rem;
+        border-radius: 0.75rem;
+        font-size: 15px;
+        font-weight: 600;
+        text-decoration: none;
+        white-space: nowrap;
+        transition: background-color 0.3s cubic-bezier(0.22, 1, 0.36, 1),
+                    border-color 0.3s cubic-bezier(0.22, 1, 0.36, 1),
+                    box-shadow 0.3s cubic-bezier(0.22, 1, 0.36, 1),
+                    transform 0.3s cubic-bezier(0.22, 1, 0.36, 1);
+      }
+
+      .botao:hover { transform: translateY(-2px); }
+      .botao:active { transform: translateY(0) scale(0.98); }
+
+      .primario {
+        background: var(--accent);
+        color: #fff;
+        border: 1px solid transparent;
+        box-shadow: 0 10px 15px -3px rgb(37 99 235 / 0.25);
+      }
+      .primario:hover {
+        background: var(--accent-strong);
+        box-shadow: 0 20px 25px -5px rgb(37 99 235 / 0.3);
+      }
+
+      .secundario {
+        background: #fff;
+        color: #1e293b;
+        border: 1px solid var(--line);
+        box-shadow: 0 1px 2px 0 rgb(15 23 42 / 0.05);
+      }
+      .secundario:hover {
+        border-color: #cbd5e1;
+        box-shadow: 0 4px 6px -1px rgb(15 23 42 / 0.1);
+      }
+
+      .atalhos {
+        margin: 2.5rem 0 0;
+        padding: 0;
+        list-style: none;
+        display: flex;
+        flex-wrap: wrap;
+        justify-content: center;
+        gap: 0.5rem 1.5rem;
+        font-size: 0.9375rem;
+      }
+
+      .atalhos a {
+        color: var(--muted);
+        text-decoration: none;
+        transition: color 0.2s ease;
+      }
+      .atalhos a:hover { color: var(--ink); text-decoration: underline; }
+
+      :focus-visible {
+        outline: 2px solid var(--accent);
+        outline-offset: 3px;
+        border-radius: 0.5rem;
+      }
+
+      @media (prefers-reduced-motion: reduce) {
+        .botao { transition-duration: 0.01ms; }
+        .botao:hover, .botao:active { transform: none; }
+      }
+    </style>
+  </head>
+
+  <body>
+    <main>
+      <a class="marca" href="/">
+        <img src="/jn-logo-mark-96.webp" alt="" width="48" height="48" />
+        <span>JNunes Tech</span>
+      </a>
+
+      <p class="codigo">Erro 404</p>
+      <h1>Esta página não existe</h1>
+      <p class="texto">
+        O endereço que você abriu pode ter sido movido, digitado com algum caractere
+        a mais, ou nunca ter existido. Os serviços e o contato continuam no mesmo lugar.
+      </p>
+
+      <div class="acoes">
+        <a class="botao primario" href="/">Ir para o início</a>
+        <a class="botao secundario" href="/#contato">Falar com a gente</a>
+      </div>
+
+      <ul class="atalhos">
+        <li><a href="/#servicos">Serviços</a></li>
+        <li><a href="/#cases">Cases</a></li>
+        <li><a href="/#sobre">Sobre</a></li>
+      </ul>
+    </main>
+  </body>
+</html>

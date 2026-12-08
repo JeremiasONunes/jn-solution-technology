@@ -5,7 +5,10 @@
   "buildCommand": "npm run build",
   "outputDirectory": "dist",
   "cleanUrls": true,
-  "rewrites": [{ "source": "/admin/:path*", "destination": "/index.html" }],
+  "rewrites": [
+    { "source": "/admin", "destination": "/" },
+    { "source": "/admin/:path*", "destination": "/" }
+  ],
   "headers": [
     {
       "source": "/assets/(.*)",

@@ -73,9 +73,22 @@ export default function Footer() {
 
       <div className="border-t border-slate-200/80">
         <Container className="flex flex-col-reverse items-start justify-between gap-4 py-6 pr-24 text-sm text-slate-600 sm:flex-row sm:items-center sm:pr-28">
-          <p>
-            © {currentYear} {siteConfig.name}. Todos os direitos reservados.
-          </p>
+          <div className="flex flex-col items-start gap-2 sm:flex-row sm:items-center sm:gap-5">
+            <p>
+              © {currentYear} {siteConfig.name}. Todos os direitos reservados.
+            </p>
+            {/* Link comum, não o `Link` do roteador: a landing não carrega o
+                roteador, e /admin é outro ponto de partida da aplicação — a
+                navegação aqui precisa ser uma carga de página de verdade.
+                `nofollow` acompanha o Disallow que já existe no robots.txt. */}
+            <a
+              href="/admin"
+              rel="nofollow"
+              className="transition-colors hover:text-slate-900 hover:underline"
+            >
+              Área administrativa
+            </a>
+          </div>
           <a href="#inicio" className="inline-flex items-center gap-1.5 transition-colors hover:text-slate-900">
             Voltar ao topo
             <ArrowUp className="size-4" aria-hidden="true" />
