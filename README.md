@@ -1,144 +1,215 @@
-# JNunes Tech solution — Landing Page
+# JNunes Tech Solution
 
-Landing page institucional da **JNunes Tech solution**: infraestrutura de TI, suporte técnico e desenvolvimento de soluções digitais. Frontend estático, com o WhatsApp como canal principal de conversão.
+Duas aplicações num repositório só, servidas pelo mesmo build:
+
+| | Caminho | O que é |
+|---|---|---|
+| **Site institucional** | `/` | Landing page pública, com o WhatsApp como canal de conversão |
+| **Painel administrativo** | `/admin` | Sistema de gestão da assistência técnica: clientes, estoque, ordens de serviço, caixa e PDV |
+
+As duas compartilham build, estilos e identidade visual, mas **não compartilham pacote**: quem visita o site nunca baixa o painel. A escolha acontece em [`src/main.jsx`](src/main.jsx), olhando o `pathname` antes de montar qualquer coisa.
 
 ## Stack
 
 | Ferramenta | Uso |
 |---|---|
-| React 19 + Vite 8 | Aplicação e build |
-| Tailwind CSS v4 (`@tailwindcss/vite`) | Estilos, sem `tailwind.config.js` (tokens em CSS via `@theme`) |
+| React 19 + Vite 8 | Aplicação e build (bundler rolldown) |
+| Tailwind CSS v4 (`@tailwindcss/vite`) | Estilos, sem `tailwind.config.js` — tokens em CSS via `@theme` |
+| React Router 7 | Rotas do painel (não é carregado no site) |
+| Firebase 13 | Authentication e Cloud Firestore |
 | Lucide React | Ícones |
-| Google Fonts | Roboto (títulos e texto) |
+| `@fontsource-variable/roboto` | Roboto hospedada no próprio site, sem pedido ao Google Fonts |
+| `@vercel/speed-insights` | Métricas de visitante real — só na landing |
 | Oxlint | Lint |
 
-Não há backend, banco de dados nem biblioteca de animação.
+Sem TypeScript e sem biblioteca de animação.
 
 ## Executar localmente
 
-Requer Node.js 20.19+ (ou 22.12+).
+Requer Node.js `^20.19.0 || >=22.12.0`.
 
 ```bash
 npm install
-npm run dev       # servidor de desenvolvimento em http://localhost:5173
+npm run dev       # http://localhost:5173
 npm run build     # build de produção em dist/
 npm run preview   # serve o build localmente
-npm run lint      # verificação de código
+npm run lint      # oxlint
 ```
 
-## ⚠️ Antes de publicar
+O site institucional funciona sem nenhuma configuração. **O painel não abre sem o Firebase** — veja abaixo.
 
-Edite [`src/config/site.js`](src/config/site.js):
+## Configurar o Firebase
 
-| Campo | O que preencher |
-|---|---|
-| `whatsapp` | Número da empresa, só dígitos: `55` + DDD + número. Configurado: `5535998500813` — (35) 99850-0813. |
-| `email` | Opcional. Quando preenchido, aparece no rodapé. |
-| `location` | Opcional. Cidade/região exibida no rodapé. |
-| `communityLinks` | Grupos de ofertas (lançamento futuro). Hoje a seção mostra "Em breve". Ao lançar, preencha `whatsappGroup` (`https://chat.whatsapp.com/...`) e `telegram` (`https://t.me/...`) e troque `launched` para `true`. |
+O painel depende de um projeto Firebase. Sem as variáveis de ambiente, `/admin/login` mostra quais faltam, em vez de um formulário que não levaria a lugar nenhum.
 
-As mensagens iniciais do WhatsApp ficam no mesmo arquivo (`whatsappMessages`).
+### No console, uma vez
 
-Em [`index.html`](index.html), há um bloco comentado com `canonical`, `og:url` e `og:image` para preencher quando o domínio estiver definido.
+1. **Criar o banco** — Firestore Database → Criar. Edição **Standard**, região **`southamerica-east1` (São Paulo)**, em **modo de produção**.
+   A região e a edição são definidas uma única vez e **não mudam depois**. São Paulo importa porque o sistema guarda CPF, data de nascimento e endereço de clientes.
+2. **Publicar as regras** — aba *Regras*, colar o conteúdo de [`firestore.rules`](firestore.rules).
+3. **Ligar o login** — Authentication → provedor **E-mail/senha**. Deixe o login por link de e-mail desligado: o painel não implementa esse fluxo.
+4. **Criar seu usuário** — Authentication → Users → Adicionar. Copie o **UID**.
+5. **Liberar o acesso** — No Firestore, coleção `users`, **documento com o ID igual ao UID**, campos `name` e `role` (texto).
+
+O passo 5 não é burocracia. Com e-mail/senha ligado, qualquer pessoa cria uma conta no projeto usando a chave de API, que é pública por natureza. Quem libera o painel é a existência de `users/{uid}` — um documento que nenhum cliente consegue escrever, só o console. Conta sem ele entra no Firebase e enxerga uma base vazia.
+
+### Variáveis de ambiente
+
+Copie [`.env.example`](.env.example) para `.env` e preencha com os valores do app web (Configurações do projeto → Seus aplicativos → Web).
+
+```
+VITE_FIREBASE_API_KEY=
+VITE_FIREBASE_AUTH_DOMAIN=
+VITE_FIREBASE_PROJECT_ID=
+VITE_FIREBASE_APP_ID=
+```
+
+Só essas quatro são obrigatórias. `STORAGE_BUCKET` e `MESSAGING_SENDER_ID` ficam no arquivo para quando entrarem upload e notificações.
+
+**Essas variáveis não são segredo.** A chave de API do Firebase para web identifica o projeto e não autoriza nada: ela vai dentro do pacote que o navegador baixa, e não há como esconder. Quem protege os dados é o login somado ao `firestore.rules`. O `.env` fica fora do Git porque cada ambiente tem o seu — na Vercel os valores entram em *Settings → Environment Variables*.
+
+O Vite só relê o `.env` quando o servidor é reiniciado.
 
 ## Estrutura
 
 ```text
 public/
-  favicon.ico          escudo JN em 16/32/48px (ícone da aba e do Google)
-  favicon-48.png       escudo JN 48px
-  favicon-96.png       escudo JN 96px
-  apple-touch-icon.png escudo JN 180px com fundo branco (iPhone e logo no JSON-LD)
-  jn-logo-mark.png     escudo JN (usado no header e no chat)
-  jn-logo-shield.png   logo completa (escudo + nome)
+  404.html             página de erro estática, com CSS embutido
+  favicon*.png/ico     escudo JN
+  jn-logo-mark-96.webp logo usada no header, no painel e na 404
+  og-image.jpg  robots.txt  sitemap.xml
+
+firestore.rules        regras de segurança do banco
+firebase.json          aponta regras e índices, para deploy pela CLI
+vercel.json            build, rewrites do /admin, cache e cabeçalhos
+
 src/
-  config/site.js       nome, WhatsApp, mensagens, navegação, getWhatsAppLink()
-  data/
-    services.js        os três serviços (cards, rodapé e atalhos de contato)
-    company.js         destaques do Hero, pilares, etapas e diferenciais
-    cases.js           cases de desenvolvimento (RestroGestão, Conta Que Vai)
-    chatbot.js         roteiro do assistente, necessidades e mensagem final
-  hooks/
-    useChatFlow.js       máquina de estados do assistente
-    useActiveSection.js  seção visível → link ativo no menu
-    useInView.js         entrada progressiva ao rolar
-    useScrolled.js       muda o header após rolar
-  components/
-    Header.jsx  Footer.jsx  Logo.jsx  Container.jsx
-    SectionTitle.jsx  ServiceCard.jsx  BenefitCard.jsx  CaseCard.jsx
-    Reveal.jsx         wrapper de animação de entrada
-    WhatsAppLink.jsx   link padrão (nova aba + rel de segurança)
-    icons/             glifos do WhatsApp e do Telegram
-    ExternalLink.jsx   link externo padrão (nova aba + rel de segurança)
-    chat/              assistente de pré-atendimento (widget, janela, mensagens, resumo)
-    buttonStyles.js    variantes de botão
-  sections/
-    Hero.jsx  Services.jsx  Cases.jsx  About.jsx  Benefits.jsx  Contact.jsx  Offers.jsx
-  styles/globals.css   tokens (@theme), base, animações, reduced motion
-  App.jsx  main.jsx
+  main.jsx             escolhe site ou painel pelo pathname
+  PublicSite.jsx       site institucional
+  AdminBoot.jsx        fronteira de carregamento sob demanda do painel
+  AdminEntry.jsx       raiz do pacote separado do painel
+
+  config/site.js       nome, WhatsApp, mensagens, navegação
+  data/                serviços, cases, empresa, roteiro do chat
+  sections/            Hero, Services, Cases, About, Benefits, Contact, Offers
+  components/          header, rodapé, cards, chat de pré-atendimento
+  styles/globals.css   tokens (@theme), base, impressão, reduced motion
+
+  admin/
+    AdminApp.jsx       rotas do painel
+    auth/              AuthProvider, firebaseAuth, RequireAuth
+    layout/            barra lateral, casca, navegação
+    pages/             26 telas, uma pasta por módulo
+    components/        formulários e blocos por módulo + ui/ compartilhada
+    services/          regras de negócio e acesso a dados
+    models/            vocabulário do domínio (status, categorias, formas de pagamento)
+    data/              base de demonstração
+    lib/               formatação (moeda, datas, documentos) e validação
+    hooks/useAsync.js  carregando / erro / conteúdo
 ```
 
-Para editar textos, prefira os arquivos de `config/` e `data/`; as seções só cuidam da apresentação.
+Para editar textos do site, prefira `config/` e `data/`; as seções só apresentam.
 
-## Cases
+## O painel
 
-Os projetos ficam em [`src/data/cases.js`](src/data/cases.js). Para adicionar um novo, coloque a captura (WebP, ~1600px de largura + versão de 800px) em `src/assets/images/` e inclua um objeto com a mesma forma do RestroGestão. Use apenas informações reais do projeto.
+| Módulo | O que faz |
+|---|---|
+| **Dashboard** | Indicadores de ordens, caixa e aniversariantes do mês |
+| **Clientes** | Cadastro com CPF/CNPJ, contato e endereço; atalho de WhatsApp; aniversariantes |
+| **Produtos** | Catálogo com preço, custo, estoque e histórico de movimentação; compra lançada como saída no caixa |
+| **Serviços** | Catálogo de serviços prestados, com preço de referência |
+| **Ordens de serviço** | Abertura, itens de produto e serviço, histórico de status, PDF em A4 para o cliente |
+| **PDV** | Venda de balcão: baixa o estoque e lança a entrada no caixa num ato só |
+| **Vendas** | Histórico de vendas, cancelamento com devolução ao estoque, comprovante |
+| **Caixa** | Entradas e saídas, recebimento vinculado à ordem, a receber, relatório por período |
+| **Configurações** | Dados da empresa (saem no PDF), preferências, exportar/importar backup |
 
-## Assistente de atendimento
+Regra que atravessa o sistema: **venda de produto só entra pelo PDV.** A categoria "Venda de produto" é do sistema e o caixa recusa lançá-la à mão — senão o dinheiro apareceria sem a mercadoria sair do estoque.
 
-O botão flutuante (ícone do WhatsApp) abre uma janela de chat que conduz o visitante em etapas:
+## Decisões de arquitetura que vale conhecer
 
-1. **Nome** (obrigatório)
-2. **Necessidade**: Manutenção, Infraestrutura, Site/sistema/automação ou Outro assunto
-3. **Descrição** breve (10 a 500 caracteres)
-4. **Resumo** com a solução indicada, baseada nos serviços de `src/data/services.js`
+**O painel não é baixado por quem visita o site.** `main.jsx` lê o `pathname` e monta um ou outro. O painel inteiro, o React Router e o Firebase ficam atrás de um `lazy()` em [`AdminBoot.jsx`](src/AdminBoot.jsx).
 
-Ao final, o botão "Enviar resumo pelo WhatsApp" abre o WhatsApp com a mensagem pronta; o visitante revisa e envia. Não há backend: nada é armazenado. Textos, opções e formato da mensagem ficam em [`src/data/chatbot.js`](src/data/chatbot.js).
+**Um único ponto decide onde os dados moram.** As telas importam de [`services/db.js`](src/admin/services/db.js) e nunca do Firestore nem do localStorage. Existem dois adaptadores com o mesmo contrato: [`firestoreRepository.js`](src/admin/services/firestoreRepository.js) (produção) e [`repository.js`](src/admin/services/repository.js) (dublê, usado para testar a camada de serviços sem rede). Um método novo precisa nascer nos dois no mesmo commit, senão o painel quebra só na nuvem.
 
-## Identidade visual
+**O SDK do Firebase sai num pedaço próprio** ([`vite.config.js`](vite.config.js)). Não reduz bytes, mas separa o que muda do que não muda: publicar uma correção baixa só o código do painel, e os ~646 kB do SDK continuam valendo no cache.
 
-A paleta da marca coincide com tokens nativos do Tailwind, então as classes padrão já são as cores da marca:
+**Datas sem fuso.** Datas de dia inteiro são strings `"AAAA-MM-DD"` comparadas como texto. Passar por `new Date(iso)` leria meia-noite UTC e mudaria o dia a oeste de Greenwich.
 
-| Cor | Hex | Classe |
-|---|---|---|
-| Fundo | `#080F1E` | `bg-ink` (token próprio) |
-| Superfícies | `#111827` | `gray-900` |
-| Ação | `#2563EB` | `blue-600` |
-| Interação | `#3B82F6` | `blue-500` |
-| Detalhes | `#60A5FA` | `blue-400` |
-| Texto secundário | `#94A3B8` | `slate-400` |
+**Dinheiro em pt-BR.** `parseDecimal` aceita `1.234,56`, `1234,56` e `1234.56`.
 
-## Acessibilidade e SEO
+## Segurança
 
-- `lang="pt-BR"`, title, meta description, `theme-color` e Open Graph básico.
-- Um único `h1`; seções com `h2` ligados por `aria-labelledby`.
-- Link "Pular para o conteúdo", foco visível em todos os elementos interativos.
-- Menu mobile com `aria-expanded`, fecha com `Esc` (devolvendo o foco), ao clicar num link e ao chegar ao layout desktop; fica `inert` quando fechado.
-- Links externos anunciam a abertura em nova aba para leitores de tela.
-- Animações desativadas com `prefers-reduced-motion`.
+O que está no lugar:
+
+- Autenticação no servidor (Firebase Auth); nenhuma senha no código.
+- Acesso por lista: estar logado não libera nada, só a existência de `users/{uid}`.
+- Regras publicadas em [`firestore.rules`](firestore.rules), com lista fechada de coleções — uma coleção nova fica inacessível até ser citada lá.
+- Cabeçalhos: HSTS, `X-Frame-Options: DENY`, `nosniff`, Referrer-Policy, Permissions-Policy.
+- Dados em São Paulo, pela LGPD.
+
+O que **ainda não** está, e é importante saber:
+
+- **As regras não validam o formato do que é gravado.** Elas decidem quem entra, não o que pode ser escrito. As travas de valor — estoque não negativo, não receber acima do total da ordem — rodam no navegador. Protegem contra erro de operação, não contra alguém já liberado gravando por fora.
+- **As operações não são transações.** Nove delas leem e depois gravam. Dois dispositivos vendendo a última unidade ao mesmo tempo passam os dois. Os números de ordem e de venda vêm de `max + 1` e podem colidir.
+- **O papel (`role`) é decorativo.** Aparece na tela e não decide nada: qualquer conta liberada pode tudo. Não dê acesso a um funcionário antes de resolver isso.
+- Sem CSP, sem backup automático do Firestore, sem registro de quem alterou o quê.
+
+## Testes
+
+**Não há runner de testes configurado neste repositório** (`npm test` não existe). As verificações feitas durante o desenvolvimento foram executadas por arquivos descartáveis, empacotados com rolldown e rodados no Node — eles não estão versionados. Antes de evoluir o sistema, vale trazer essas verificações para dentro do projeto, começando pelas regras do Firestore com `@firebase/rules-unit-testing`: hoje elas são a única barreira real e não têm nenhum teste.
 
 ## Publicar na Vercel
 
-1. Suba o projeto para um repositório no GitHub, GitLab ou Bitbucket.
-2. Na Vercel, **Add New → Project** e importe o repositório.
-3. A Vercel detecta o Vite automaticamente:
-   - Framework preset: **Vite**
-   - Build command: `npm run build`
-   - Output directory: `dist`
-4. Clique em **Deploy**.
+1. Importe o repositório em **Add New → Project**. A Vercel detecta o Vite.
+2. **Settings → Environment Variables:** as variáveis `VITE_FIREBASE_*`. Sem elas o painel publicado não abre.
+3. Deploy.
 
-O [`vercel.json`](vercel.json) já define build e saída, cache de longo prazo para `/assets` (arquivos com hash) e cabeçalhos básicos de segurança. Também é possível publicar pela CLI com `npx vercel` na raiz do projeto.
+O [`vercel.json`](vercel.json) já define:
+
+- `rewrites` do `/admin` para a raiz, para o roteador do painel funcionar em recarregamento direto. O destino é `/` e não `/index.html` de propósito: com `cleanUrls`, `/index.html` responde 308 e o rewrite falharia.
+- Cache imutável de um ano para `/assets` (nomes com hash).
+- Cabeçalhos de segurança.
+
+O `public/404.html` é servido automaticamente nos caminhos que não existem. Ele tem o CSS embutido porque o arquivo do Tailwind tem hash no nome e muda a cada publicação — uma página fora do build não teria como apontar para ele.
 
 ## Domínio e Google
 
-Domínio principal: **https://jnsolucoestecnologicas.com.br** (sem www; o www redireciona para ele).
+Domínio principal: **https://jnunestech.com.br** (sem www; o www redireciona).
 
-O código já inclui: URL canônica, Open Graph com imagem de prévia (`public/og-image.jpg`), dados estruturados (JSON-LD) no `index.html`, `public/robots.txt` e `public/sitemap.xml`. Se o domínio mudar, atualize esses quatro lugares.
+O domínio aparece em quatro lugares: `canonical`, `og:url`/`og:image` e JSON-LD no [`index.html`](index.html), além de [`public/robots.txt`](public/robots.txt) e [`public/sitemap.xml`](public/sitemap.xml). Se mudar, atualize os quatro — um `canonical` apontando para domínio que não resolve faz o Google ignorar o site.
 
-**Vercel:** Project → Settings → Domains → adicionar `jnsolucoestecnologicas.com.br` e `www.jnsolucoestecnologicas.com.br`, configurando o www para redirecionar ao domínio sem www.
+`robots.txt` bloqueia `/admin`.
 
-**Hostinger (DNS):** Domínios → DNS / Nameservers → remover os registros A/AAAA/CNAME padrão de `@` e `www` e criar os que a Vercel indicar (normalmente `A @ 76.76.21.21` e `CNAME www cname.vercel-dns.com`).
+**Google Search Console:** propriedade do tipo *Domínio*, verificação por TXT no DNS, enviar `sitemap.xml`. Ao publicar mudanças relevantes de conteúdo, atualize o `<lastmod>`.
 
-**Google Search Console:** adicionar propriedade do tipo *Domínio*, verificar com o registro TXT na Hostinger e enviar `sitemap.xml` em Sitemaps. Depois, em Inspeção de URL, solicitar a indexação da página inicial.
+## Identidade visual
 
-Ao publicar mudanças relevantes de conteúdo, atualize o `<lastmod>` do `sitemap.xml`.
+Tema claro "Soft Tech". Os tokens ficam em [`src/styles/globals.css`](src/styles/globals.css), no bloco `@theme`.
+
+| Papel | Hex | Como usar |
+|---|---|---|
+| Fundo da página | `#F6F8FB` | `bg-canvas` |
+| Títulos | `#0F172A` | `text-slate-900` |
+| Texto | `#1E293B` | `text-slate-800` |
+| Texto secundário | `#475569` | `text-slate-600` |
+| Ação | `#2563EB` | `bg-blue-600` |
+| WhatsApp | `#1FB35C` | `text-whatsapp` |
+| Telegram | `#26A5E4` | `text-telegram` |
+
+A barra lateral do painel é escura de propósito: separa a ferramenta do site claro.
+
+Variantes de botão padronizadas em [`src/components/buttonStyles.js`](src/components/buttonStyles.js).
+
+## Assistente de atendimento do site
+
+O botão flutuante abre um chat que conduz o visitante em etapas: nome, necessidade, descrição e um resumo com a solução indicada. Ao final, "Enviar resumo pelo WhatsApp" abre o WhatsApp com a mensagem pronta — o visitante revisa e envia. Nada é armazenado. Textos e opções em [`src/data/chatbot.js`](src/data/chatbot.js).
+
+## Acessibilidade
+
+- `lang="pt-BR"`, um único `h1`, seções com `h2` ligados por `aria-labelledby`.
+- Link "Pular para o conteúdo" e foco visível em tudo que é interativo.
+- Menu mobile com `aria-expanded`, fecha com `Esc` devolvendo o foco, e fica `inert` quando fechado.
+- Diálogos do painel usam `<dialog>` nativo: foco preso, `Esc` fecha, fundo inerte.
+- Botões de ícone têm rótulo que descreve a ação, e o rótulo muda com o estado (ver/ocultar senha).
+- Animações desativadas com `prefers-reduced-motion`.
