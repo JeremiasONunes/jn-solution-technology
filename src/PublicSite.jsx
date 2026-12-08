@@ -1,3 +1,4 @@
+import { SpeedInsights } from "@vercel/speed-insights/react";
 import Footer from "./components/Footer";
 import Header from "./components/Header";
 import ChatWidget from "./components/chat/ChatWidget";
@@ -9,7 +10,16 @@ import Hero from "./sections/Hero";
 import Offers from "./sections/Offers";
 import Services from "./sections/Services";
 
-/** Site institucional. Conteúdo inalterado: só saiu de App.jsx para abrir espaço às rotas. */
+/**
+ * Site institucional.
+ *
+ * O Speed Insights fica só aqui, e não no painel: ele mede a experiência de
+ * visitante real, que é o que pesa em busca e conversão. No painel a métrica
+ * não decidiria nada — e as URLs de lá carregam identificadores de cliente,
+ * que não têm por que sair daqui.
+ *
+ * Fora da Vercel ele não faz nada, então não atrapalha o desenvolvimento.
+ */
 export default function PublicSite() {
   return (
     <>
@@ -25,6 +35,7 @@ export default function PublicSite() {
       </main>
       <Footer />
       <ChatWidget />
+      <SpeedInsights route="/" />
     </>
   );
 }
