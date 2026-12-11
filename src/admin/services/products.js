@@ -1,5 +1,5 @@
 import { parseDecimal } from "../lib/format";
-import { ordersRepo, productsRepo, salesRepo } from "./db";
+import { ordersRepo, productsRepo, salesRepo, withTransaction } from "./db";
 
 /**
  * Regras do catálogo de produtos.
@@ -172,13 +172,17 @@ export async function setProductStatus(id, status) {
 const STOCK_LOG_LIMIT = 30;
 
 /**
- * Movimenta o estoque e registra o motivo.
+ * Calcula o saldo novo e a linha do histórico, sem gravar nada.
+ *
+ * Fica separado da gravação porque a venda, a baixa da ordem e a compra
+ * movimentam estoque dentro das próprias transações, e cada uma repetir estas
+ * contas seria quatro lugares para a regra divergir. Função pura: pode rodar
+ * de novo quando o Firestore reexecuta a transação.
  *
  * "entrada" soma, "saida" subtrai e "ajuste" define o saldo contado. Saída que
  * deixaria o estoque negativo é recusada: saldo negativo não existe na prateleira.
  */
-export async function adjustStock(id, { type, quantity, note = "" }) {
-  const product = await productsRepo.get(id);
+export function stockMovement(product, { type, quantity, note = "", at = new Date().toISOString() }) {
   if (!product) throw new Error("Produto não encontrado.");
 
   const amount = Math.trunc(toNumber(quantity));
@@ -196,10 +200,26 @@ export async function adjustStock(id, { type, quantity, note = "" }) {
     throw new Error(`Saída de ${amount} deixaria o estoque negativo — saldo atual: ${before}.`);
   }
 
-  const entry = { at: new Date().toISOString(), type, quantity: amount, before, after, note: trim(note) };
-  return productsRepo.update(id, {
-    stock: after,
-    stockLog: [...(product.stockLog ?? []), entry].slice(-STOCK_LOG_LIMIT),
+  const entry = { at, type, quantity: amount, before, after, note: trim(note) };
+  return {
+    patch: { stock: after, stockLog: [...(product.stockLog ?? []), entry].slice(-STOCK_LOG_LIMIT) },
+    entry,
+  };
+}
+
+/**
+ * Movimenta o estoque e registra o motivo.
+ *
+ * Numa transação: entre ler o saldo e gravar o novo cabia outro dispositivo, e
+ * duas saídas simultâneas do mesmo produto podiam deixar o estoque negativo.
+ */
+export async function adjustStock(id, { type, quantity, note = "" }) {
+  const at = new Date().toISOString();
+  return withTransaction(async (tx) => {
+    const product = await tx.get("products", id);
+    const { patch } = stockMovement(product, { type, quantity, note, at });
+    tx.update("products", id, patch);
+    return { ...product, ...patch, id, updatedAt: at };
   });
 }
 

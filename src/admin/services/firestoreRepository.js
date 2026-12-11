@@ -4,6 +4,7 @@ import {
   doc,
   getDoc,
   getDocs,
+  runTransaction,
   setDoc,
   updateDoc,
   writeBatch,
@@ -167,4 +168,63 @@ export function createFirestoreDocStore(name) {
       return value;
     },
   };
+}
+
+/**
+ * Transação no Firestore: o `runTransaction` de verdade.
+ *
+ * O contrato é igual ao do adaptador local — mesma assinatura, mesmas
+ * restrições — e é isso que permite a camada de serviços não saber onde está.
+ * As três restrições estão descritas em `repository.js`, que é o dublê que as
+ * reproduz; aqui elas são impostas pelo próprio Firestore, menos a ordem de
+ * leitura e escrita, que ele só reclama às vezes. Então cobramos nós, para o
+ * erro aparecer igual nos dois lados.
+ *
+ * A função pode rodar mais de uma vez: o Firestore reexecuta quando outro
+ * dispositivo mexe no mesmo documento no meio do caminho. É essa reexecução
+ * que resolve a corrida, e é por isso que nada com efeito colateral pode
+ * entrar aqui.
+ */
+export async function withTransaction(fn) {
+  return runTransaction(getDb(), async (t) => {
+    let escreveu = false;
+    const exigeLeituraAntes = () => {
+      if (escreveu) {
+        throw new Error("Transação: toda leitura tem de vir antes de toda escrita.");
+      }
+    };
+    const ref = (collection, id) => doc(getDb(), collection, id);
+
+    const tx = {
+      async get(collection, id) {
+        exigeLeituraAntes();
+        const found = await t.get(ref(collection, id));
+        return found.exists() ? withId(found) : null;
+      },
+      create(collection, data) {
+        escreveu = true;
+        /* O id sai do Firestore sem ida ao servidor, então serve dentro da
+           transação — e já vem distribuído, sem criar ponto quente. */
+        const created = doc(collectionRef(getDb(), collection));
+        const row = { ...stripId(data), createdAt: new Date().toISOString() };
+        t.set(created, row);
+        return { ...row, id: created.id };
+      },
+      /** Grava o documento com exatamente estes campos, no id escolhido por quem chama. */
+      set(collection, id, data) {
+        escreveu = true;
+        t.set(ref(collection, id), stripId(data));
+      },
+      update(collection, id, patch) {
+        escreveu = true;
+        t.update(ref(collection, id), { ...stripId(patch), updatedAt: new Date().toISOString() });
+      },
+      remove(collection, id) {
+        escreveu = true;
+        t.delete(ref(collection, id));
+      },
+    };
+
+    return fn(tx);
+  });
 }

@@ -91,3 +91,90 @@ export function createDocStore(key) {
     },
   };
 }
+
+/**
+ * Transação sobre o armazenamento local.
+ *
+ * O `localStorage` é síncrono e de uma thread só, então aqui não há corrida
+ * para coordenar: a função roda uma vez e pronto. O trabalho deste dublê é
+ * reproduzir as restrições do Firestore, senão o código passa no teste e
+ * quebra na nuvem — que é o pior dos dois mundos.
+ *
+ * 1. **Toda leitura antes de toda escrita.** `get` depois de uma escrita
+ *    estoura, mesmo sendo inofensivo aqui.
+ * 2. **As escritas só valem no fim.** Erro no meio da função não deixa nada
+ *    gravado, igual à transação que não chega ao commit.
+ * 3. **Leitura é de documento, nunca de consulta.** `get` pede coleção e id;
+ *    não existe "procure quem casa com este filtro" dentro de transação.
+ *
+ * A função pode rodar mais de uma vez no Firestore, quando há conflito. Então
+ * nada de efeito colateral lá dentro: sem aviso na tela, sem navegação, sem
+ * gravar fora da transação.
+ */
+export async function withTransaction(fn) {
+  const pendentes = [];
+  let escreveu = false;
+
+  const exigeLeituraAntes = () => {
+    if (escreveu) {
+      throw new Error("Transação: toda leitura tem de vir antes de toda escrita.");
+    }
+  };
+
+  const tx = {
+    async get(collection, id) {
+      exigeLeituraAntes();
+      return readKey(collection, []).find((row) => row.id === id) ?? null;
+    },
+    create(collection, data) {
+      escreveu = true;
+      const row = { ...clone(data), id: uid(), createdAt: new Date().toISOString() };
+      pendentes.push({ collection, tipo: "set", id: row.id, data: row });
+      return row;
+    },
+    /** Grava o documento com exatamente estes campos, no id escolhido por quem chama. */
+    set(collection, id, data) {
+      escreveu = true;
+      pendentes.push({ collection, tipo: "set", id, data: { ...clone(data), id } });
+    },
+    update(collection, id, patch) {
+      escreveu = true;
+      pendentes.push({ collection, tipo: "update", id, data: clone(patch) });
+    },
+    remove(collection, id) {
+      escreveu = true;
+      pendentes.push({ collection, tipo: "remove", id });
+    },
+  };
+
+  const resultado = await fn(tx);
+
+  /* Aplica tudo de uma vez, no fim. As coleções são lidas agora e não quando a
+     operação foi enfileirada, para que duas escritas no mesmo documento dentro
+     da mesma transação se somem em vez de a segunda apagar a primeira. */
+  const porColecao = new Map();
+  const linhas = (collection) => {
+    if (!porColecao.has(collection)) porColecao.set(collection, readKey(collection, []));
+    return porColecao.get(collection);
+  };
+
+  for (const op of pendentes) {
+    const rows = linhas(op.collection);
+    const i = rows.findIndex((row) => row.id === op.id);
+
+    if (op.tipo === "set") {
+      if (i === -1) rows.push(op.data);
+      else rows[i] = op.data;
+    } else if (op.tipo === "update") {
+      /* Igual ao `transaction.update` do Firestore, que recusa documento
+         inexistente em vez de criar um. */
+      if (i === -1) throw new Error(`Registro ${op.id} não encontrado em ${op.collection}.`);
+      rows[i] = { ...rows[i], ...op.data, id: op.id, updatedAt: new Date().toISOString() };
+    } else if (i !== -1) {
+      rows.splice(i, 1);
+    }
+  }
+
+  for (const [collection, rows] of porColecao) writeKey(collection, rows);
+  return resultado;
+}

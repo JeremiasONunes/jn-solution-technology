@@ -2,8 +2,9 @@ import { formatOrderNumber, parseDecimal } from "../lib/format";
 import {
   closedOrderStatuses, orderStatus, orderStatusNext, orderStatusTransitions,
 } from "../models";
-import { cashRepo, clientsRepo, ordersRepo, productsRepo, servicesRepo } from "./db";
-import { adjustStock } from "./products";
+import { cashRepo, clientsRepo, ordersRepo, productsRepo, servicesRepo, withTransaction } from "./db";
+import { prepararContador, tomarNumeroNaTransacao } from "./counters";
+import { stockMovement } from "./products";
 
 /**
  * Regras das ordens de serviço.
@@ -27,11 +28,6 @@ export function orderTotals(order) {
 }
 
 /** Próximo número sequencial, contínuo mesmo após exclusões. */
-export async function nextOrderNumber() {
-  const rows = await ordersRepo.list();
-  return rows.reduce((max, row) => Math.max(max, Number(row.number) || 0), 0) + 1;
-}
-
 /** Número legível da ordem, no ano em que ela foi aberta. */
 export function orderLabel(order) {
   const year = order?.openedAt ? new Date(order.openedAt).getFullYear() : new Date().getFullYear();
@@ -113,18 +109,22 @@ export async function getOrder(id) {
   return ordersRepo.get(id);
 }
 
+/** O número sai do contador dentro da transação: `max + 1` repetia número. */
 export async function createOrder(values) {
   const data = normalize(values);
-  const number = await nextOrderNumber();
   const openedAt = new Date().toISOString();
+  await prepararContador("orderNumber");
 
-  return ordersRepo.create({
-    ...data,
-    number,
-    openedAt,
-    status: "aberta",
-    stockWithdrawn: false,
-    history: [{ at: openedAt, status: "aberta", note: "Ordem aberta." }],
+  return withTransaction(async (tx) => {
+    const number = await tomarNumeroNaTransacao(tx, "orderNumber");
+    return tx.create("orders", {
+      ...data,
+      number,
+      openedAt,
+      status: "aberta",
+      stockWithdrawn: false,
+      history: [{ at: openedAt, status: "aberta", note: "Ordem aberta." }],
+    });
   });
 }
 
@@ -226,29 +226,54 @@ export async function withdrawStock(id) {
   const items = (order.products ?? []).filter((item) => item.productId && Number(item.qty) > 0);
   if (items.length === 0) throw new Error("Esta ordem não tem produtos para dar baixa.");
 
-  const products = await productsRepo.list();
-  const problems = [];
+  /* Quantidade por produto, somando itens repetidos: duas linhas do mesmo
+     produto são uma saída só, contra o mesmo saldo. */
+  const pedido = new Map();
   for (const item of items) {
-    const product = products.find((row) => row.id === item.productId);
-    if (!product) problems.push(`${item.name} (não está mais no catálogo)`);
-    else if ((Number(product.stock) || 0) < Number(item.qty)) {
-      problems.push(`${product.name} (pede ${item.qty}, tem ${product.stock})`);
-    }
+    pedido.set(item.productId, (pedido.get(item.productId) ?? 0) + Number(item.qty));
   }
-  if (problems.length > 0) {
-    throw new Error(`Saldo insuficiente em: ${problems.join("; ")}. Reponha o estoque antes de dar baixa.`);
-  }
+  const nomes = new Map(items.map((item) => [item.productId, item.name]));
 
   const label = orderLabel(order);
-  for (const item of items) {
-    await adjustStock(item.productId, {
-      type: "saida",
-      quantity: Number(item.qty),
-      note: `Baixa da ${label}`,
-    });
-  }
+  const at = new Date().toISOString();
 
-  return ordersRepo.update(id, { stockWithdrawn: true, stockWithdrawnAt: new Date().toISOString() });
+  return withTransaction(async (tx) => {
+    const produtos = new Map();
+    for (const productId of pedido.keys()) {
+      produtos.set(productId, await tx.get("products", productId));
+    }
+    /* A marca é relida dentro da transação: sem isso duas baixas disparadas
+       juntas passariam as duas pela checagem de fora e o estoque sairia em
+       dobro. */
+    const atual = await tx.get("orders", id);
+    if (atual?.stockWithdrawn) throw new Error("A baixa de estoque desta ordem já foi registrada.");
+
+    const problems = [];
+    for (const [productId, qty] of pedido) {
+      const product = produtos.get(productId);
+      if (!product) problems.push(`${nomes.get(productId)} (não está mais no catálogo)`);
+      else if ((Number(product.stock) || 0) < qty) {
+        problems.push(`${product.name} (pede ${qty}, tem ${product.stock})`);
+      }
+    }
+    if (problems.length > 0) {
+      throw new Error(`Saldo insuficiente em: ${problems.join("; ")}. Reponha o estoque antes de dar baixa.`);
+    }
+
+    for (const [productId, qty] of pedido) {
+      const { patch } = stockMovement(produtos.get(productId), {
+        type: "saida",
+        quantity: qty,
+        note: `Baixa da ${label}`,
+        at,
+      });
+      tx.update("products", productId, patch);
+    }
+
+    const patch = { stockWithdrawn: true, stockWithdrawnAt: at };
+    tx.update("orders", id, patch);
+    return { ...order, ...patch };
+  });
 }
 
 /* -------------------------------- consulta -------------------------------- */

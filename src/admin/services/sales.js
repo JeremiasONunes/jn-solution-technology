@@ -1,8 +1,9 @@
 import { formatSaleNumber, parseDecimal } from "../lib/format";
 import { paymentMethods, posCategory } from "../models";
-import { cashRepo, clientsRepo, productsRepo, salesRepo } from "./db";
-import { createEntry, today } from "./cash";
-import { adjustStock } from "./products";
+import { cashRepo, clientsRepo, productsRepo, salesRepo, withTransaction } from "./db";
+import { today } from "./cash";
+import { prepararContador, tomarNumeroNaTransacao } from "./counters";
+import { stockMovement } from "./products";
 
 /**
  * Venda de balcão (PDV).
@@ -41,11 +42,6 @@ export function saleTotals(sale) {
 
 export const saleLabel = (sale) =>
   formatSaleNumber(sale?.number ?? 0, new Date(sale?.createdAt ?? Date.now()).getFullYear());
-
-export async function nextSaleNumber() {
-  const rows = await salesRepo.list();
-  return rows.reduce((max, row) => Math.max(max, Number(row.number) || 0), 0) + 1;
-}
 
 export const emptySale = {
   date: today(),
@@ -115,19 +111,28 @@ function normalize(values) {
 
 /* -------------------------------- escrita --------------------------------- */
 
-/** Confere o saldo de todas as linhas antes de qualquer gravação. */
-async function assertStockForItems(items) {
-  const products = await productsRepo.list();
+/** Quanto cada produto sai, somando linhas repetidas do mesmo produto. */
+function quantidadePorProduto(items) {
+  const pedido = new Map();
+  for (const item of items) {
+    pedido.set(item.productId, (pedido.get(item.productId) ?? 0) + item.qty);
+  }
+  return pedido;
+}
+
+/**
+ * Confere o saldo de todas as linhas antes de qualquer gravação.
+ *
+ * Recebe os produtos já lidos pela transação, em vez de ler a coleção: dentro
+ * de uma transação do Firestore só existe leitura de documento, nunca consulta.
+ * E conferir tudo antes é o que evita vender cinco itens, descobrir no quarto
+ * que faltou saldo e deixar três produtos já baixados.
+ */
+function assertStockForItems(pedido, produtos) {
   const problems = [];
 
-  // Duas linhas do mesmo produto somam contra o mesmo saldo.
-  const needed = new Map();
-  for (const item of items) {
-    needed.set(item.productId, (needed.get(item.productId) ?? 0) + item.qty);
-  }
-
-  for (const [productId, qty] of needed) {
-    const product = products.find((row) => row.id === productId);
+  for (const [productId, qty] of pedido) {
+    const product = produtos.get(productId);
     if (!product) {
       problems.push("um produto que não existe mais");
       continue;
@@ -141,70 +146,123 @@ async function assertStockForItems(items) {
   }
 }
 
+/**
+ * Registra a venda: o registro, a baixa do estoque e a entrada no caixa.
+ *
+ * Os três efeitos valem ou falham juntos. Antes eram três gravações separadas:
+ * uma queda de conexão no meio deixava venda gravada com estoque baixado em
+ * parte, ou sem o dinheiro no caixa, e nada desfazia.
+ *
+ * Nada com efeito colateral entra na transação — nem data, nem número gerado
+ * fora do contador — porque o Firestore reexecuta a função quando outro
+ * dispositivo mexe nos mesmos documentos.
+ */
 export async function createSale(values) {
   const data = normalize(values);
   const errors = validateSale({ ...values, items: data.items });
   const first = Object.values(errors)[0];
   if (first) throw new Error(first);
 
-  await assertStockForItems(data.items);
-
   const totals = saleTotals(data);
-  const sale = await salesRepo.create({
-    ...data,
-    number: await nextSaleNumber(),
-    status: "concluida",
+  const pedido = quantidadePorProduto(data.items);
+  const at = new Date().toISOString();
+  await prepararContador("saleNumber");
+
+  return withTransaction(async (tx) => {
+    /* ---- leituras, todas antes de qualquer escrita ---- */
+    const produtos = new Map();
+    for (const productId of pedido.keys()) {
+      produtos.set(productId, await tx.get("products", productId));
+    }
+    const client = data.clientId ? await tx.get("clients", data.clientId) : null;
+
+    /* Antes de tomar o número: venda recusada não gasta número da sequência. */
+    assertStockForItems(pedido, produtos);
+
+    /* ---- escritas. O contador vem por último entre as leituras porque ele
+       lê e grava no mesmo passo, e depois dele nada pode mais ler. ---- */
+    const number = await tomarNumeroNaTransacao(tx, "saleNumber");
+    const sale = tx.create("sales", { ...data, number, status: "concluida" });
+    const label = saleLabel(sale);
+
+    /* Uma movimentação por produto, não por linha: duas linhas do mesmo
+       produto são uma saída só, com a quantidade somada. */
+    for (const [productId, qty] of pedido) {
+      const { patch } = stockMovement(produtos.get(productId), {
+        type: "saida",
+        quantity: qty,
+        note: `Venda ${label}`,
+        at,
+      });
+      tx.update("products", productId, patch);
+    }
+
+    tx.create("cash", {
+      type: "entrada",
+      date: data.date,
+      amount: totals.total,
+      method: data.method,
+      category: posCategory,
+      description: client ? `Venda ${label} — ${client.name}` : `Venda ${label}`,
+      notes: data.notes,
+      orderId: null,
+      productId: null,
+      saleId: sale.id,
+    });
+
+    return sale;
   });
-  const label = saleLabel(sale);
-
-  for (const item of data.items) {
-    await adjustStock(item.productId, { type: "saida", quantity: item.qty, note: `Venda ${label}` });
-  }
-
-  const client = data.clientId
-    ? (await clientsRepo.list()).find((row) => row.id === data.clientId)
-    : null;
-
-  await createEntry({
-    type: "entrada",
-    date: data.date,
-    amount: totals.total,
-    method: data.method,
-    category: posCategory,
-    description: client ? `Venda ${label} — ${client.name}` : `Venda ${label}`,
-    notes: data.notes,
-    saleId: sale.id,
-  });
-
-  return sale;
 }
 
-/** Devolve os produtos ao estoque, apaga o lançamento e marca a venda. */
+/**
+ * Devolve os produtos ao estoque, apaga o lançamento e marca a venda.
+ *
+ * Também num ato só: devolver o estoque e deixar o dinheiro lançado seria pior
+ * que não cancelar nada.
+ *
+ * A busca dos lançamentos vinculados fica fora da transação porque é consulta,
+ * e dentro só cabe leitura de documento. Não há corrida aí: o lançamento de
+ * uma venda nasce junto com ela e ninguém mais cria outro depois.
+ */
 export async function cancelSale(id, reason = "") {
   const sale = await salesRepo.get(id);
   if (!sale) throw new Error("Venda não encontrada.");
   if (sale.status === "cancelada") throw new Error("Esta venda já está cancelada.");
 
+  const entries = (await cashRepo.list()).filter((row) => row.saleId === id);
   const label = saleLabel(sale);
-  for (const item of sale.items ?? []) {
-    await adjustStock(item.productId, {
-      type: "entrada",
-      quantity: item.qty,
-      note: `Cancelamento da venda ${label}`,
-    });
-  }
+  const pedido = quantidadePorProduto(sale.items ?? []);
+  const at = new Date().toISOString();
 
-  // Vai direto ao repositório: `removeEntry` recusa lançamentos de venda, e é
-  // exatamente este caminho que deve ser a exceção à regra.
-  const entries = await cashRepo.list();
-  for (const entry of entries.filter((row) => row.saleId === id)) {
-    await cashRepo.remove(entry.id);
-  }
+  return withTransaction(async (tx) => {
+    const produtos = new Map();
+    for (const productId of pedido.keys()) {
+      produtos.set(productId, await tx.get("products", productId));
+    }
+    const atual = await tx.get("sales", id);
+    if (atual?.status === "cancelada") throw new Error("Esta venda já está cancelada.");
 
-  return salesRepo.update(id, {
-    status: "cancelada",
-    cancelledAt: new Date().toISOString(),
-    cancelReason: trim(reason),
+    for (const [productId, qty] of pedido) {
+      const product = produtos.get(productId);
+      /* Produto excluído depois da venda não impede o cancelamento: o dinheiro
+         tem de voltar de qualquer jeito, e não há prateleira para devolver. */
+      if (!product) continue;
+      const { patch } = stockMovement(product, {
+        type: "entrada",
+        quantity: qty,
+        note: `Cancelamento da venda ${label}`,
+        at,
+      });
+      tx.update("products", productId, patch);
+    }
+
+    /* Vai direto ao documento: `removeEntry` recusa lançamento de venda, e é
+       exatamente este caminho que deve ser a exceção à regra. */
+    for (const entry of entries) tx.remove("cash", entry.id);
+
+    const patch = { status: "cancelada", cancelledAt: at, cancelReason: trim(reason) };
+    tx.update("sales", id, patch);
+    return { ...sale, ...patch };
   });
 }
 

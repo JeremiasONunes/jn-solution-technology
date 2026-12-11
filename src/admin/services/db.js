@@ -5,8 +5,16 @@ import { seedProducts } from "../data/seedProducts";
 import { seedSales } from "../data/seedSales";
 import { seedServices } from "../data/seedServices";
 import { firebaseEnabled } from "./firebase";
-import { createFirestoreDocStore, createFirestoreRepository } from "./firestoreRepository";
-import { createDocStore, createRepository } from "./repository";
+import {
+  createFirestoreDocStore,
+  createFirestoreRepository,
+  withTransaction as firestoreTransaction,
+} from "./firestoreRepository";
+import {
+  createDocStore,
+  createRepository,
+  withTransaction as localTransaction,
+} from "./repository";
 
 /**
  * Ponto único de acesso aos dados do painel, e o único lugar que decide onde
@@ -21,6 +29,15 @@ import { createDocStore, createRepository } from "./repository";
 const makeRepo = firebaseEnabled ? createFirestoreRepository : createRepository;
 const makeDocStore = firebaseEnabled ? createFirestoreDocStore : createDocStore;
 
+/**
+ * Transação, para o que lê um saldo e grava contra ele.
+ *
+ * Não pertence a uma coleção: uma venda mexe em produto, venda e caixa de uma
+ * vez, e é justamente isso que precisa valer ou falhar junto. As restrições e
+ * o porquê de cada uma estão em `repository.js`.
+ */
+export const withTransaction = firebaseEnabled ? firestoreTransaction : localTransaction;
+
 export const clientsRepo = makeRepo("clients");
 export const productsRepo = makeRepo("products");
 export const servicesRepo = makeRepo("services");
@@ -30,6 +47,11 @@ export const salesRepo = makeRepo("sales");
 
 /** Configurações da empresa e preferências: registro único, não lista. */
 export const settingsStore = makeDocStore("settings");
+
+/* Coleção de controle: contadores e marcas de semeadura. Não é cadastro, e
+   nenhuma tela lista. Existe como repositório para que a leitura de fora da
+   transação caia no mesmo lugar que `tx.get("meta", ...)` lê. */
+export const metaRepo = makeRepo("meta");
 
 /** Mostrado em Configurações, para não haver dúvida de onde o dado está. */
 export const dataBackend = firebaseEnabled ? "firestore" : "local";

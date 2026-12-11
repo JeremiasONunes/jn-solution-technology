@@ -1,8 +1,8 @@
 import { formatCurrency, parseDecimal } from "../lib/format";
 import { cashPeriods, cashTypes, paymentMethods, posCategory } from "../models";
-import { cashRepo, clientsRepo, ordersRepo, productsRepo } from "./db";
+import { cashRepo, clientsRepo, ordersRepo, productsRepo, withTransaction } from "./db";
 import { orderLabel, orderTotals } from "./orders";
-import { adjustStock } from "./products";
+import { stockMovement } from "./products";
 
 /**
  * Caixa: entradas e saídas de dinheiro.
@@ -269,9 +269,22 @@ export async function registerPurchase(productId, { quantity, note = "", expense
     if (first) throw new Error(first);
   }
 
-  const updated = await adjustStock(productId, { type: "entrada", quantity, note });
-  const entry = values ? await createEntry(values) : null;
-  return { product: updated, entry };
+  /* A mercadoria e a despesa num ato só: entrar o estoque e falhar a despesa
+     deixaria a compra sem registro de pagamento, e o contrário deixaria
+     dinheiro saído sem mercadoria. */
+  const at = new Date().toISOString();
+  const data = values ? normalize(values) : null;
+  if (data) assertCategoryAllowed(data);
+
+  return withTransaction(async (tx) => {
+    const atual = await tx.get("products", productId);
+    const { patch } = stockMovement(atual, { type: "entrada", quantity, note, at });
+    tx.update("products", productId, patch);
+    /* Despesa de compra não se vincula a ordem, então não passa pelo limite de
+       recebimento — que de todo modo é consulta e não cabe aqui. */
+    const entry = data ? tx.create("cash", data) : null;
+    return { product: { ...atual, ...patch, id: productId, updatedAt: at }, entry };
+  });
 }
 
 /**
