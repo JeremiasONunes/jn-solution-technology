@@ -3,16 +3,9 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-
-    <title>JNunes Tech Solution | Suporte de TI e Desenvolvimento de Software</title>
-    <meta
-      name="description"
-      content="Manutenção de computadores, infraestrutura de TI e desenvolvimento de sites, sistemas e automações para pessoas e empresas. Fale com a JNunes Tech Solution."
-    />
     <meta name="theme-color" content="#F6F8FB" />
     <meta name="color-scheme" content="light" />
 
-    <link rel="canonical" href="https://jnunestech.com.br/" />
     <!-- Ícones (escudo JN). O Google exige quadrado com lado múltiplo de 48px. -->
     <link rel="icon" href="/favicon.ico" sizes="48x48" />
     <link rel="icon" type="image/png" sizes="96x96" href="/favicon-96.png" />
@@ -23,52 +16,24 @@
     <link rel="manifest" href="/site.webmanifest" />
     <meta name="apple-mobile-web-app-title" content="JNunes Tech" />
 
-    <!-- Open Graph / compartilhamento (WhatsApp, LinkedIn, Facebook) -->
-    <meta property="og:type" content="website" />
-    <meta property="og:locale" content="pt_BR" />
-    <meta property="og:site_name" content="JNunes Tech Solution" />
-    <meta property="og:url" content="https://jnunestech.com.br/" />
-    <meta property="og:title" content="JNunes Tech Solution | Suporte de TI e Desenvolvimento de Software" />
+    <!--jn:head-->
+    <!--
+      Daqui até o marcador de fechamento é o bloco por rota: o
+      pré-renderizador troca tudo por tags da página que está gravando, então
+      este comentário não chega a produção. O que está escrito aqui é o da
+      home, e é o que vale em desenvolvimento, onde não há pré-renderização.
+
+      O preload do escudo fica dentro do bloco de propósito. O Vite reescreve
+      este caminho para o arquivo com hash durante o build, e o
+      pré-renderizador recorta a linha já reescrita para reaproveitá-la nas
+      rotas que mostram o escudo — fora delas, baixar a imagem é desperdício.
+    -->
+    <title>JNunes Tech Solution | Suporte de TI e Desenvolvimento de Software</title>
     <meta
-      property="og:description"
-      content="Da manutenção do seu computador ao desenvolvimento de sistemas para sua empresa."
+      name="description"
+      content="Manutenção de computadores, infraestrutura de TI e desenvolvimento de sites, sistemas e automações para pessoas e empresas. Fale com a JNunes Tech Solution."
     />
-    <meta property="og:image" content="https://jnunestech.com.br/og-image.jpg" />
-    <meta property="og:image:width" content="1200" />
-    <meta property="og:image:height" content="630" />
-    <meta property="og:image:alt" content="JNunes Tech Solution: Tecnologia que resolve. Soluções que fazem avançar." />
-    <meta name="twitter:card" content="summary_large_image" />
-
-    <!-- Dados estruturados para o Google -->
-    <script type="application/ld+json">
-      {
-        "@context": "https://schema.org",
-        "@type": "ProfessionalService",
-        "name": "JNunes Tech Solution",
-        "url": "https://jnunestech.com.br/",
-        "logo": "https://jnunestech.com.br/apple-touch-icon.png",
-        "image": "https://jnunestech.com.br/og-image.jpg",
-        "description": "Manutenção de computadores, infraestrutura de TI e desenvolvimento de sites, sistemas e automações para pessoas e empresas.",
-        "telephone": "+55-35-99850-0813",
-        "contactPoint": {
-          "@type": "ContactPoint",
-          "telephone": "+55-35-99850-0813",
-          "contactType": "customer service",
-          "availableLanguage": "Portuguese"
-        },
-        "knowsAbout": [
-          "Manutenção de computadores",
-          "Infraestrutura de TI",
-          "Redes",
-          "Desenvolvimento de sites",
-          "Sistemas web",
-          "Automação de processos"
-        ]
-      }
-    </script>
-
-    <!-- Escudo 3D do Hero (LCP): pré-carregado para não esperar o JavaScript.
-         imagesizes deve ser igual ao atributo sizes do <img> (JnShield3D.jsx). -->
+    <link rel="canonical" href="https://jnunestech.com.br/" />
     <link
       rel="preload"
       as="image"
@@ -77,10 +42,11 @@
       imagesizes="(min-width: 1280px) 22rem, (min-width: 1024px) 19rem, (min-width: 640px) 17rem, 16rem"
       fetchpriority="high"
     />
+    <!--/jn:head-->
   </head>
   <body>
-    <div id="root"></div>
+    <div id="root"><!--jn:app--></div>
     <noscript>Ative o JavaScript para visualizar o site da JNunes Tech Solution.</noscript>
-    <script type="module" src="/src/main.jsx"></script>
+    <script type="module" src="/src/entry-client.jsx"></script>
   </body>
 </html>

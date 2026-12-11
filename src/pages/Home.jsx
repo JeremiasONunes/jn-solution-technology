@@ -1,14 +1,14 @@
 import { SpeedInsights } from "@vercel/speed-insights/react";
-import Footer from "./components/Footer";
-import Header from "./components/Header";
-import ChatWidget from "./components/chat/ChatWidget";
-import About from "./sections/About";
-import Benefits from "./sections/Benefits";
-import Cases from "./sections/Cases";
-import Contact from "./sections/Contact";
-import Hero from "./sections/Hero";
-import Offers from "./sections/Offers";
-import Services from "./sections/Services";
+import Footer from "../components/Footer";
+import Header from "../components/Header";
+import ChatWidget from "../components/chat/ChatWidget";
+import About from "../sections/About";
+import Benefits from "../sections/Benefits";
+import Cases from "../sections/Cases";
+import Contact from "../sections/Contact";
+import Hero from "../sections/Hero";
+import Offers from "../sections/Offers";
+import Services from "../sections/Services";
 
 /**
  * Site institucional.
@@ -19,8 +19,11 @@ import Services from "./sections/Services";
  * que não têm por que sair daqui.
  *
  * Fora da Vercel ele não faz nada, então não atrapalha o desenvolvimento.
+ *
+ * A rota vem por prop em vez de ficar escrita aqui: com mais de uma página,
+ * um valor fixo faria todas reportarem como "/" e a métrica não diria nada.
  */
-export default function PublicSite() {
+export default function Home({ route }) {
   return (
     <>
       <Header />
@@ -35,7 +38,7 @@ export default function PublicSite() {
       </main>
       <Footer />
       <ChatWidget />
-      <SpeedInsights route="/" />
+      <SpeedInsights route={route?.path ?? "/"} />
     </>
   );
 }
