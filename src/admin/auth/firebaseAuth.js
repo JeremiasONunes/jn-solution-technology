@@ -50,7 +50,9 @@ async function loadProfile(account) {
     id: account.uid,
     email: account.email ?? "",
     name: String(profile.name ?? account.displayName ?? account.email ?? "").trim(),
-    role: String(profile.role ?? "Operador").trim(),
+    /* Normaliza aqui, uma vez, porque o valor vem digitado à mão no console do
+       Firebase. Mesma leitura das regras: só "operador" restringe. */
+    role: String(profile.role ?? "").trim().toLowerCase() === "operador" ? "operador" : "admin",
   };
 }
 

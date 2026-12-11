@@ -1,5 +1,6 @@
 import { Navigate, Route, Routes } from "react-router-dom";
 import { AuthProvider } from "./auth/AuthProvider";
+import RequireAdmin from "./auth/RequireAdmin";
 import RequireAuth from "./auth/RequireAuth";
 import { ToastProvider } from "./components/ui/ToastProvider";
 import AdminLayout from "./layout/AdminLayout";
@@ -68,9 +69,14 @@ export default function AdminApp() {
               <Route path="pdv" element={<Pos />} />
               <Route path="vendas" element={<SalesList />} />
               <Route path="caixa" element={<CashList />} />
-              <Route path="caixa/novo" element={<CashNew />} />
-              <Route path="caixa/:id/editar" element={<CashEdit />} />
-              <Route path="configuracoes" element={<Settings />} />
+
+              {/* Lançar dinheiro à mão e mexer nas configurações é do dono. O
+                  caixa em si o operador lê: ele precisa ver o que entrou. */}
+              <Route element={<RequireAdmin />}>
+                <Route path="caixa/novo" element={<CashNew />} />
+                <Route path="caixa/:id/editar" element={<CashEdit />} />
+                <Route path="configuracoes" element={<Settings />} />
+              </Route>
             </Route>
           </Route>
 

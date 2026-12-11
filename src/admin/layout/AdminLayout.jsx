@@ -2,6 +2,7 @@ import { Menu } from "lucide-react";
 import { useEffect, useState } from "react";
 import { Outlet, useLocation } from "react-router-dom";
 import { initials } from "../lib/format";
+import { userRoles } from "../models";
 import { useAuth } from "../auth/useAuth";
 import { bootstrapDatabase } from "../services/db";
 import Sidebar from "./Sidebar";
@@ -44,7 +45,7 @@ export default function AdminLayout() {
           <div className="flex items-center gap-3">
             <span className="hidden text-right leading-tight sm:block">
               <span className="block text-sm font-semibold text-slate-900">{user?.name}</span>
-              <span className="block text-xs text-slate-500">{user?.role}</span>
+              <span className="block text-xs text-slate-500">{userRoles[user?.role]?.label}</span>
             </span>
             <span
               aria-hidden="true"

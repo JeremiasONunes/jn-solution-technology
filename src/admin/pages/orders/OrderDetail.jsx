@@ -15,6 +15,7 @@ import { useToast } from "../../components/ui/toastContext";
 import { useAsync } from "../../hooks/useAsync";
 import { formatCurrency, formatDate, formatDateTime, formatPhone } from "../../lib/format";
 import { attendanceTypes, orderStatus, paymentMethods } from "../../models";
+import SoAdmin from "../../auth/SoAdmin";
 import { getOrderPayment } from "../../services/cash";
 import {
   changeOrderStatus, getOrderView, removeOrder, withdrawStock,
@@ -205,6 +206,7 @@ export default function OrderDetail() {
             </ol>
           </Card>
 
+          <SoAdmin>
           <Card className="border-rose-200/80 bg-rose-50/40">
             <div className="flex flex-wrap items-center justify-between gap-3 px-5 py-4">
               <div>
@@ -222,6 +224,7 @@ export default function OrderDetail() {
               </button>
             </div>
           </Card>
+          </SoAdmin>
         </div>
 
         <div className="space-y-6">
@@ -315,14 +318,22 @@ export default function OrderDetail() {
                   <ul className="mt-4 space-y-2 border-t border-slate-200/80 pt-4">
                     {payment.entries.map((entry) => (
                       <li key={entry.id} className="flex items-baseline justify-between gap-3 text-sm">
-                        <Link
-                          to={`/admin/caixa/${entry.id}/editar`}
-                          className="min-w-0 truncate text-slate-700 hover:text-blue-700"
-                        >
-                          {formatDate(entry.date)}
-                          <span className="mx-1.5 text-slate-300">·</span>
-                          {paymentMethods.find((m) => m.value === entry.method)?.label ?? entry.method}
-                        </Link>
+                        <SoAdmin fallback={
+                          <span className="min-w-0 truncate text-slate-700">
+                            {formatDate(entry.date)}
+                            <span className="mx-1.5 text-slate-300">·</span>
+                            {paymentMethods.find((m) => m.value === entry.method)?.label ?? entry.method}
+                          </span>
+                        }>
+                          <Link
+                            to={`/admin/caixa/${entry.id}/editar`}
+                            className="min-w-0 truncate text-slate-700 hover:text-blue-700"
+                          >
+                            {formatDate(entry.date)}
+                            <span className="mx-1.5 text-slate-300">·</span>
+                            {paymentMethods.find((m) => m.value === entry.method)?.label ?? entry.method}
+                          </Link>
+                        </SoAdmin>
                         <span className="font-semibold whitespace-nowrap text-emerald-700 tabular-nums">
                           {formatCurrency(entry.amount)}
                         </span>
@@ -332,13 +343,15 @@ export default function OrderDetail() {
                 )}
 
                 {payment.balance > 0 && (
-                  <Link
-                    to={`/admin/caixa/novo?ordem=${order.id}`}
-                    className={buttonClass({ size: "sm", className: "mt-4 w-full" })}
-                  >
-                    <Wallet className="size-4" aria-hidden="true" />
-                    Registrar recebimento
-                  </Link>
+                  <SoAdmin>
+                    <Link
+                      to={`/admin/caixa/novo?ordem=${order.id}`}
+                      className={buttonClass({ size: "sm", className: "mt-4 w-full" })}
+                    >
+                      <Wallet className="size-4" aria-hidden="true" />
+                      Registrar recebimento
+                    </Link>
+                  </SoAdmin>
                 )}
               </div>
             </Card>

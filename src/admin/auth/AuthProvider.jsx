@@ -45,7 +45,12 @@ export function AuthProvider({ children }) {
 
   const logout = useCallback(() => signOutSession(), []);
 
-  const value = useMemo(() => ({ user, loading, login, logout }), [user, loading, login, logout]);
+  /* `isAdmin` falso enquanto não há sessão: a casca do painel só monta depois
+     do login, e um padrão permissivo mostraria o botão por um quadro. */
+  const value = useMemo(
+    () => ({ user, loading, login, logout, isAdmin: user?.role === "admin" }),
+    [user, loading, login, logout],
+  );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 }

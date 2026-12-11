@@ -2,6 +2,7 @@ import { Eye, MessageCircle, Pencil, Plus, Search, Trash2, UserPlus, Users, X } 
 import { useMemo, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { buttonClass } from "../../../components/buttonStyles";
+import SoAdmin from "../../auth/SoAdmin";
 import BirthdayPanel from "../../components/clients/BirthdayPanel";
 import WhatsAppDialog from "../../components/clients/WhatsAppDialog";
 import ConfirmDialog from "../../components/ui/ConfirmDialog";
@@ -275,6 +276,8 @@ export default function ClientsList() {
                           </button>
                           <RowAction to={`/admin/clientes/${row.id}`} icon={Eye} label={`Ver ${row.name}`} />
                           <RowAction to={`/admin/clientes/${row.id}/editar`} icon={Pencil} label={`Editar ${row.name}`} />
+                          <SoAdmin>
+                          <SoAdmin>
                           <button
                             type="button"
                             onClick={() => setPendingDelete(row)}
@@ -283,6 +286,8 @@ export default function ClientsList() {
                           >
                             <Trash2 className="size-4" aria-hidden="true" />
                           </button>
+                          </SoAdmin>
+                          </SoAdmin>
                         </div>
                       </td>
                     </tr>

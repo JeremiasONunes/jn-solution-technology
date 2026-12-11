@@ -5,6 +5,7 @@ import {
 import { useMemo, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { buttonClass } from "../../../components/buttonStyles";
+import SoAdmin from "../../auth/SoAdmin";
 import ConfirmDialog from "../../components/ui/ConfirmDialog";
 import { Field, SelectField } from "../../components/ui/form";
 import {
@@ -93,10 +94,12 @@ export default function CashList() {
         title="Caixa"
         description="Entradas e saídas de dinheiro. Cada lançamento é o que já entrou ou saiu, na data em que aconteceu."
       >
-        <Link to="/admin/caixa/novo" className={buttonClass({ size: "sm" })}>
-          <Plus className="size-4" aria-hidden="true" />
-          Novo lançamento
-        </Link>
+        <SoAdmin>
+          <Link to="/admin/caixa/novo" className={buttonClass({ size: "sm" })}>
+            <Plus className="size-4" aria-hidden="true" />
+            Novo lançamento
+          </Link>
+        </SoAdmin>
       </PageHeader>
 
       {!loading && !error && (
@@ -146,13 +149,15 @@ export default function CashList() {
                   <span className="font-display text-sm font-bold text-amber-700 tabular-nums">
                     {formatCurrency(row.balance)}
                   </span>
-                  <Link
-                    to={`/admin/caixa/novo?ordem=${row.order.id}`}
-                    className={buttonClass({ variant: "secondary", size: "sm", className: "h-9 text-[13px]" })}
-                  >
-                    <Wallet className="size-4" aria-hidden="true" />
-                    Receber
-                  </Link>
+                  <SoAdmin>
+                    <Link
+                      to={`/admin/caixa/novo?ordem=${row.order.id}`}
+                      className={buttonClass({ variant: "secondary", size: "sm", className: "h-9 text-[13px]" })}
+                    >
+                      <Wallet className="size-4" aria-hidden="true" />
+                      Receber
+                    </Link>
+                  </SoAdmin>
                 </div>
               </li>
             ))}
@@ -244,10 +249,12 @@ export default function CashList() {
                 Limpar filtros
               </button>
             ) : (
-              <Link to="/admin/caixa/novo" className={buttonClass({ size: "sm" })}>
-                <Plus className="size-4" aria-hidden="true" />
-                Novo lançamento
-              </Link>
+              <SoAdmin>
+                <Link to="/admin/caixa/novo" className={buttonClass({ size: "sm" })}>
+                  <Plus className="size-4" aria-hidden="true" />
+                  Novo lançamento
+                </Link>
+              </SoAdmin>
             )}
           />
         )}
@@ -295,15 +302,19 @@ export default function CashList() {
                             <Badge tone={kind?.tone} className="mr-1 hidden xl:inline-flex">
                               {kind?.label}
                             </Badge>
-                            <Link to={`/admin/caixa/${row.id}/editar`} aria-label={`Editar ${row.description}`}
-                              className="grid size-8 place-items-center rounded-lg text-slate-500 transition-colors hover:bg-blue-50 hover:text-blue-700">
-                              <Pencil className="size-4" aria-hidden="true" />
-                            </Link>
-                            <button type="button" onClick={() => setPendingDelete(row)}
-                              aria-label={`Excluir ${row.description}`}
-                              className="grid size-8 place-items-center rounded-lg text-slate-500 transition-colors hover:bg-rose-50 hover:text-rose-600">
-                              <Trash2 className="size-4" aria-hidden="true" />
-                            </button>
+                            <SoAdmin>
+                              <Link to={`/admin/caixa/${row.id}/editar`} aria-label={`Editar ${row.description}`}
+                                className="grid size-8 place-items-center rounded-lg text-slate-500 transition-colors hover:bg-blue-50 hover:text-blue-700">
+                                <Pencil className="size-4" aria-hidden="true" />
+                              </Link>
+                            </SoAdmin>
+                            <SoAdmin>
+                              <button type="button" onClick={() => setPendingDelete(row)}
+                                aria-label={`Excluir ${row.description}`}
+                                className="grid size-8 place-items-center rounded-lg text-slate-500 transition-colors hover:bg-rose-50 hover:text-rose-600">
+                                <Trash2 className="size-4" aria-hidden="true" />
+                              </button>
+                            </SoAdmin>
                           </div>
                         </td>
                       </tr>
@@ -348,18 +359,20 @@ export default function CashList() {
                       </div>
                     </dl>
 
-                    <div className="mt-3 flex flex-wrap items-center gap-2">
-                      <Link to={`/admin/caixa/${row.id}/editar`}
-                        className={buttonClass({ variant: "secondary", size: "sm", className: "h-9 flex-1 text-[13px]" })}>
-                        <Pencil className="size-4" aria-hidden="true" />
-                        Editar
-                      </Link>
-                      <button type="button" onClick={() => setPendingDelete(row)}
-                        aria-label={`Excluir ${row.description}`}
-                        className="grid size-9 shrink-0 place-items-center rounded-xl border border-slate-200 text-slate-500 transition-colors hover:bg-rose-50 hover:text-rose-600">
-                        <Trash2 className="size-4" aria-hidden="true" />
-                      </button>
-                    </div>
+                    <SoAdmin>
+                      <div className="mt-3 flex flex-wrap items-center gap-2">
+                        <Link to={`/admin/caixa/${row.id}/editar`}
+                          className={buttonClass({ variant: "secondary", size: "sm", className: "h-9 flex-1 text-[13px]" })}>
+                          <Pencil className="size-4" aria-hidden="true" />
+                          Editar
+                        </Link>
+                        <button type="button" onClick={() => setPendingDelete(row)}
+                          aria-label={`Excluir ${row.description}`}
+                          className="grid size-9 shrink-0 place-items-center rounded-xl border border-slate-200 text-slate-500 transition-colors hover:bg-rose-50 hover:text-rose-600">
+                          <Trash2 className="size-4" aria-hidden="true" />
+                        </button>
+                      </div>
+                    </SoAdmin>
                   </li>
                 );
               })}

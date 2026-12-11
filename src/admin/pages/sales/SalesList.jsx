@@ -4,6 +4,7 @@ import {
 import { useMemo, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { buttonClass } from "../../../components/buttonStyles";
+import SoAdmin from "../../auth/SoAdmin";
 import CancelSaleDialog from "../../components/sales/CancelSaleDialog";
 import { Field, SelectField } from "../../components/ui/form";
 import {
@@ -232,14 +233,16 @@ export default function SalesList() {
                           Comprovante
                         </Link>
                         {!cancelled && (
-                          <button
-                            type="button"
-                            onClick={() => setPendingCancel(row)}
-                            className={buttonClass({ variant: "danger", size: "sm", className: "h-9 text-[13px]" })}
-                          >
-                            <Undo2 className="size-4" aria-hidden="true" />
-                            Cancelar
-                          </button>
+                          <SoAdmin>
+                            <button
+                              type="button"
+                              onClick={() => setPendingCancel(row)}
+                              className={buttonClass({ variant: "danger", size: "sm", className: "h-9 text-[13px]" })}
+                            >
+                              <Undo2 className="size-4" aria-hidden="true" />
+                              Cancelar
+                            </button>
+                          </SoAdmin>
                         )}
                       </div>
                     </div>

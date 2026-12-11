@@ -13,5 +13,7 @@ export const adminNav = [
   { to: "/admin/pdv", label: "PDV", icon: ShoppingCart, end: true },
   { to: "/admin/vendas", label: "Vendas", icon: Receipt },
   { to: "/admin/caixa", label: "Caixa", icon: Wallet },
-  { to: "/admin/configuracoes", label: "Configurações", icon: Settings },
+  /* `admin: true` esconde o item de quem não é administrador. A trava está no
+     firestore.rules; aqui é não levar a pessoa a uma tela que não grava. */
+  { to: "/admin/configuracoes", label: "Configurações", icon: Settings, admin: true },
 ];

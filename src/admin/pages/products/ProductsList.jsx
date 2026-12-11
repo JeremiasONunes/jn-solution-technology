@@ -9,6 +9,7 @@ import { Badge, Card, EmptyState, ErrorState, Loading, PageHeader, StatCard } fr
 import { useToast } from "../../components/ui/toastContext";
 import { useAsync } from "../../hooks/useAsync";
 import { formatCurrency } from "../../lib/format";
+import SoAdmin from "../../auth/SoAdmin";
 import { recordStatus, stockLevels } from "../../models";
 import {
   adjustStock, filterProducts, listProducts, productCategoryOptions, productSorts,
@@ -246,11 +247,15 @@ export default function ProductsList() {
                               className="grid size-8 place-items-center rounded-lg text-slate-500 transition-colors hover:bg-blue-50 hover:text-blue-700">
                               <Pencil className="size-4" aria-hidden="true" />
                             </Link>
+                            <SoAdmin>
+                            <SoAdmin>
                             <button type="button" onClick={() => setPendingDelete(row)}
                               aria-label={`Excluir ${row.name}`}
                               className="grid size-8 place-items-center rounded-lg text-slate-500 transition-colors hover:bg-rose-50 hover:text-rose-600">
                               <Trash2 className="size-4" aria-hidden="true" />
                             </button>
+                            </SoAdmin>
+                            </SoAdmin>
                           </div>
                         </td>
                       </tr>

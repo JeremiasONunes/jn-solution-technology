@@ -1,5 +1,16 @@
 /** Vocabulário do domínio: status, tipos e rótulos usados pelos módulos. */
 
+/**
+ * Papéis do painel. O mesmo critério do `firestore.rules`: só "operador"
+ * restringe, e qualquer outro valor — inclusive campo ausente — pode tudo.
+ * Documento de acesso gravado antes de o campo existir não pode trancar o dono
+ * fora do próprio painel, com conserto só pelo console.
+ */
+export const userRoles = {
+  admin: { value: "admin", label: "Administrador" },
+  operador: { value: "operador", label: "Operador" },
+};
+
 export const clientTypes = {
   pf: { value: "pf", label: "Pessoa física" },
   pj: { value: "pj", label: "Pessoa jurídica" },

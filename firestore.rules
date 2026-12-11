@@ -8,6 +8,11 @@ rules_version = '2';
  * pública, chama o banco direto. O que não estiver escrito aqui não está
  * protegido.
  *
+ * O `role` do documento de acesso decide o que a conta pode fazer: `operador`
+ * faz o trabalho do dia, e o resto — excluir, cancelar venda, lançar dinheiro à
+ * mão, mexer nas configurações — é do dono. Documento sem `role` pode tudo, de
+ * propósito: ver a explicação em `operador()`.
+ *
  * Decisão central: "estar logado" NÃO libera nada. Com o provedor de e-mail e
  * senha ligado, qualquer pessoa cria uma conta no projeto sozinha. Quem libera
  * é a existência de `users/{uid}`, que nenhum cliente consegue escrever — só
@@ -28,6 +33,26 @@ service cloud.firestore {
     function liberado() {
       return request.auth != null
         && exists(/databases/$(database)/documents/users/$(request.auth.uid));
+    }
+
+    /* ------------------------------- papéis --------------------------------
+
+       O papel refina o que uma conta já confiável pode fazer; quem decide se
+       ela é confiável é a existência de `users/{uid}`, que ninguém escreve de
+       fora do console. Por isso o padrão é poder tudo: documento de acesso
+       gravado antes de o campo existir não pode trancar o dono fora do próprio
+       painel, com conserto só pelo console. Restringir é escrever "operador"
+       de propósito.
+
+       Cada `get()` é uma leitura cobrada, reaproveitada dentro da mesma
+       requisição — e `liberado()` já leu o mesmo documento, então na prática o
+       papel não acrescenta ida ao banco.
+
+       A ordem importa: `operador()` só é avaliado depois de `liberado()`, que
+       garante o documento. Sem ele, `.data` daria erro de avaliação. */
+    function operador() {
+      return get(/databases/$(database)/documents/users/$(request.auth.uid))
+        .data.get('role', 'admin') == 'operador';
     }
 
     /* Cada conta lê só o próprio perfil, e ninguém escreve: criar e remover
@@ -220,12 +245,43 @@ service cloud.firestore {
         && colecao in ['clients', 'products', 'services', 'orders', 'sales', 'cash', 'meta'];
     }
 
+    /* O corte entre os papéis segue um princípio: operador faz o trabalho do
+       dia, e o que apaga histórico ou mexe em dinheiro à mão fica com o dono.
+       Excluir é sempre do dono, então não aparece aqui. */
+
+    /* No caixa o operador só cria a entrada que o PDV gera, e ela vem com a
+       venda atrelada. Entrada sem venda seria dinheiro aparecendo sem
+       mercadoria sair; recebimento de ordem e despesa são lançamento à mão. */
+    function criacaoDeOperador(colecao, documento, d) {
+      return colecao == 'cash'
+        ? (d.get('saleId', null) != null && d.get('category', '') == 'Venda de produto')
+        : colecao == 'meta' ? documento != 'settings'
+        : true;
+    }
+
+    /* Cancelar venda devolve estoque e apaga o dinheiro recebido: é desfazer
+       histórico, não registrar trabalho. Lançamento de caixa não se edita nem
+       o do PDV, que tem de continuar igual à venda que o gerou. */
+    function edicaoDeOperador(colecao, documento, d) {
+      return colecao == 'sales' ? d.get('status', '') != 'cancelada'
+        : colecao == 'cash' ? false
+        : colecao == 'meta' ? documento != 'settings'
+        : true;
+    }
+
     match /{colecao}/{documento} {
-      allow read, delete: if doPainel(colecao);
-      allow create: if doPainel(colecao) && formatoOk(colecao, request.resource.data);
+      allow read: if doPainel(colecao);
+
+      allow delete: if doPainel(colecao) && !operador();
+
+      allow create: if doPainel(colecao)
+        && formatoOk(colecao, request.resource.data)
+        && (!operador() || criacaoDeOperador(colecao, documento, request.resource.data));
+
       allow update: if doPainel(colecao)
         && formatoOk(colecao, request.resource.data)
-        && identidadePreservada(colecao);
+        && identidadePreservada(colecao)
+        && (!operador() || edicaoDeOperador(colecao, documento, request.resource.data));
     }
   }
 }

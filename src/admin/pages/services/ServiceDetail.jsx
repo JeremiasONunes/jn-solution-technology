@@ -4,6 +4,7 @@ import {
 import { useCallback, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import { buttonClass } from "../../../components/buttonStyles";
+import SoAdmin from "../../auth/SoAdmin";
 import ConfirmDialog from "../../components/ui/ConfirmDialog";
 import NotFound from "../../components/ui/NotFound";
 import { Badge, Card, CardHeader, EmptyState, ErrorState, Loading, PageHeader } from "../../components/ui/primitives";
@@ -150,6 +151,7 @@ export default function ServiceDetail() {
             )}
           </Card>
 
+          <SoAdmin>
           <Card className="border-rose-200/80 bg-rose-50/40">
             <div className="flex flex-wrap items-center justify-between gap-3 px-5 py-4">
               <div>
@@ -165,6 +167,7 @@ export default function ServiceDetail() {
               </button>
             </div>
           </Card>
+          </SoAdmin>
         </div>
 
         <div className="space-y-6">

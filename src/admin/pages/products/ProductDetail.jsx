@@ -5,6 +5,7 @@ import {
 import { useCallback, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import { buttonClass } from "../../../components/buttonStyles";
+import SoAdmin from "../../auth/SoAdmin";
 import StockDialog from "../../components/products/StockDialog";
 import ConfirmDialog from "../../components/ui/ConfirmDialog";
 import NotFound from "../../components/ui/NotFound";
@@ -191,6 +192,7 @@ export default function ProductDetail() {
             )}
           </Card>
 
+          <SoAdmin>
           <Card className="border-rose-200/80 bg-rose-50/40">
             <div className="flex flex-wrap items-center justify-between gap-3 px-5 py-4">
               <div>
@@ -206,6 +208,7 @@ export default function ProductDetail() {
               </button>
             </div>
           </Card>
+          </SoAdmin>
         </div>
 
         <div className="space-y-6">

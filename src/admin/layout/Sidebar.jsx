@@ -11,7 +11,7 @@ import { adminNav } from "./navigation";
  * de ferramenta. No desktop fica fixa; no mobile vira gaveta sobre o conteúdo.
  */
 export default function Sidebar({ open, onClose }) {
-  const { logout } = useAuth();
+  const { isAdmin, logout } = useAuth();
   const toast = useToast();
   const [leaving, setLeaving] = useState(false);
 
@@ -71,14 +71,16 @@ export default function Sidebar({ open, onClose }) {
 
         <nav className="flex-1 overflow-y-auto px-3 py-4">
           <ul className="space-y-1">
-            {adminNav.map(({ to, label, icon: Icon, end }) => (
-              <li key={to}>
-                <NavLink to={to} end={end} onClick={onClose} className={link}>
-                  <Icon className="size-[18px] shrink-0" aria-hidden="true" strokeWidth={1.75} />
-                  {label}
-                </NavLink>
-              </li>
-            ))}
+            {adminNav
+              .filter((item) => !item.admin || isAdmin)
+              .map(({ to, label, icon: Icon, end }) => (
+                <li key={to}>
+                  <NavLink to={to} end={end} onClick={onClose} className={link}>
+                    <Icon className="size-[18px] shrink-0" aria-hidden="true" strokeWidth={1.75} />
+                    {label}
+                  </NavLink>
+                </li>
+              ))}
           </ul>
         </nav>
 
