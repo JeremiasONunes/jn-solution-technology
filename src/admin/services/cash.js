@@ -148,24 +148,105 @@ function assertCategoryAllowed(data) {
   }
 }
 
+/**
+ * Lançamento no caixa. Vinculado a ordem, dentro de uma transação.
+ *
+ * O limite de recebimento é a parte difícil: "soma dos recebimentos ≤ total da
+ * ordem" precisava varrer o caixa inteiro, e dentro de transação do Firestore
+ * não existe consulta. Por isso o quanto já foi recebido mora na própria
+ * ordem, em `paidAmount`, somado no mesmo ato que grava o lançamento.
+ */
 export async function createEntry(values) {
   const data = normalize(values);
   assertCategoryAllowed(data);
-  if (data.orderId) await assertWithinOrderBalance(data.orderId, data.amount, null);
-  return cashRepo.create(data);
+  if (!data.orderId) return cashRepo.create(data);
+
+  await prepararRecebido(data.orderId);
+  return withTransaction(async (tx) => {
+    const order = await tx.get("orders", data.orderId);
+    assertWithinBalance(order, recebidoDe(order), data.amount);
+    const entry = tx.create("cash", data);
+    if (contaComoRecebimento(data)) {
+      tx.update("orders", data.orderId, { paidAmount: recebidoDe(order) + data.amount });
+    }
+    return entry;
+  });
 }
 
 export async function updateEntry(id, values) {
   await assertNotFromSale(id, "editar");
   const data = normalize(values);
   assertCategoryAllowed(data);
-  if (data.orderId) await assertWithinOrderBalance(data.orderId, data.amount, id);
-  return cashRepo.update(id, data);
+
+  const antigo = await cashRepo.get(id);
+  if (!antigo) throw new Error(`Registro ${id} não encontrado em cash.`);
+  if (!antigo.orderId && !data.orderId) return cashRepo.update(id, data);
+
+  /* Trocar a ordem do lançamento mexe em duas: a antiga devolve o valor, a
+     nova recebe. Fora da transação só a migração, que é consulta. */
+  for (const orderId of new Set([antigo.orderId, data.orderId].filter(Boolean))) {
+    await prepararRecebido(orderId);
+  }
+
+  return withTransaction(async (tx) => {
+    const afetadas = [...new Set([antigo.orderId, data.orderId].filter(Boolean))];
+    const ordens = new Map();
+    for (const orderId of afetadas) ordens.set(orderId, await tx.get("orders", orderId));
+
+    /* Quanto cada ordem perde do valor antigo e ganha do novo. Separar em
+       diferenças resolve de uma vez os três casos: mudou o valor, mudou de
+       ordem, ou deixou de ser recebimento. */
+    const diferenca = new Map(afetadas.map((orderId) => [orderId, 0]));
+    const valorAntigo = contaComoRecebimento(antigo) ? Number(antigo.amount) || 0 : 0;
+    if (antigo.orderId && valorAntigo) {
+      diferenca.set(antigo.orderId, diferenca.get(antigo.orderId) - valorAntigo);
+    }
+    if (data.orderId && contaComoRecebimento(data)) {
+      diferenca.set(data.orderId, diferenca.get(data.orderId) + data.amount);
+    }
+
+    if (data.orderId) {
+      const destino = ordens.get(data.orderId);
+      /* O valor antigo do próprio lançamento não conta contra o próprio
+         limite, senão aumentar um recebimento já lançado seria sempre
+         recusado. */
+      const jaRecebido = recebidoDe(destino) - (data.orderId === antigo.orderId ? valorAntigo : 0);
+      assertWithinBalance(destino, jaRecebido, data.amount);
+    }
+
+    tx.update("cash", id, data);
+    for (const [orderId, delta] of diferenca) {
+      const order = ordens.get(orderId);
+      /* Ordem excluída não impede corrigir o lançamento: não há onde somar. */
+      if (!delta || !order) continue;
+      tx.update("orders", orderId, { paidAmount: Math.max(recebidoDe(order) + delta, 0) });
+    }
+
+    return { ...antigo, ...data, id };
+  });
 }
 
 export async function removeEntry(id) {
   await assertNotFromSale(id, "excluir");
-  return cashRepo.remove(id);
+  const entry = await cashRepo.get(id);
+  if (!entry) return false;
+  if (!entry.orderId || !contaComoRecebimento(entry)) return cashRepo.remove(id);
+
+  await prepararRecebido(entry.orderId);
+  return withTransaction(async (tx) => {
+    const order = await tx.get("orders", entry.orderId);
+    const atual = await tx.get("cash", id);
+    if (!atual) return false;
+    tx.remove("cash", id);
+    /* Ordem já excluída não impede apagar o lançamento: o valor tem de sair do
+       caixa de qualquer jeito. */
+    if (order) {
+      tx.update("orders", order.id, {
+        paidAmount: Math.max(recebidoDe(order) - (Number(atual.amount) || 0), 0),
+      });
+    }
+    return true;
+  });
 }
 
 /**
@@ -215,20 +296,23 @@ export async function getOrderPayment(orderId) {
   return orderPayment(order, entries);
 }
 
+/** Só entrada soma ao recebido, igual ao que `orderPayment` conta para a tela. */
+const contaComoRecebimento = (entry) => entry?.type === "entrada";
+
+/** Quanto a ordem já recebeu, pelo campo que a transação mantém. */
+const recebidoDe = (order) => Number(order?.paidAmount) || 0;
+
 /**
  * Impede receber mais do que a ordem vale.
  *
- * `ignoreId` existe para a edição: ao corrigir um lançamento, o valor antigo
- * dele não pode contar contra o próprio limite, senão aumentar um recebimento
- * já lançado seria sempre recusado.
+ * Vale para qualquer lançamento vinculado a ordem, entrada ou saída, que é
+ * como era antes desta etapa: despesa amarrada a uma ordem já recebida também
+ * era recusada, e mudar isso agora seria mexer em regra que ninguém pediu.
  */
-async function assertWithinOrderBalance(orderId, amount, ignoreId) {
-  const [order, entries] = await Promise.all([ordersRepo.get(orderId), cashRepo.list()]);
+function assertWithinBalance(order, jaRecebido, amount) {
   if (!order) throw new Error("A ordem de serviço deste recebimento não existe mais.");
 
-  const others = entries.filter((entry) => entry.id !== ignoreId);
-  const { balance } = orderPayment(order, others);
-
+  const balance = Math.max(orderTotals(order).total - jaRecebido, 0);
   if (amount > balance + 0.005) {
     const label = orderLabel(order);
     throw new Error(
@@ -237,6 +321,44 @@ async function assertWithinOrderBalance(orderId, amount, ignoreId) {
         : `O valor passa do que falta receber da ${label}: ${formatCurrency(balance)}.`,
     );
   }
+}
+
+/**
+ * Preenche `paidAmount` na ordem a partir dos lançamentos que já existem.
+ *
+ * Migração preguiçosa: a varredura do caixa é consulta e não cabe na
+ * transação, então acontece antes e só na primeira vez de cada ordem. A
+ * gravação é condicional dentro de uma transação, para duas sessões fazendo
+ * isso ao mesmo tempo não se atropelarem.
+ */
+async function prepararRecebido(orderId) {
+  const order = await ordersRepo.get(orderId);
+  if (!order) throw new Error("A ordem de serviço deste recebimento não existe mais.");
+  if (Number.isFinite(Number(order.paidAmount))) return;
+
+  const { paid } = orderPayment(order, await cashRepo.list());
+  await withTransaction(async (tx) => {
+    const atual = await tx.get("orders", orderId);
+    if (Number.isFinite(Number(atual?.paidAmount))) return;
+    tx.update("orders", orderId, { paidAmount: paid });
+  });
+}
+
+/**
+ * Confere `paidAmount` contra a soma de verdade dos lançamentos.
+ *
+ * Valor desnormalizado que desgarra é o modo de falha desta solução, e ele não
+ * aparece em tela nenhuma: a ordem diria que está paga com o caixa discordando.
+ * Devolve as ordens em desacordo, com os dois números, para a diferença ser
+ * vista em vez de descoberta por reclamação de cliente.
+ *
+ * Nenhuma tela chama isto ainda — hoje serve ao teste e a quem for investigar.
+ */
+export async function conferirRecebidos() {
+  const [orders, entries] = await Promise.all([ordersRepo.list(), cashRepo.list()]);
+  return orders
+    .map((order) => ({ order, guardado: recebidoDe(order), real: orderPayment(order, entries).paid }))
+    .filter(({ order, guardado, real }) => order.paidAmount !== undefined && Math.abs(guardado - real) > 0.005);
 }
 
 /* --------------------------- compra de estoque ---------------------------- */

@@ -1,5 +1,6 @@
 import { parseDecimal } from "../lib/format";
 import { ordersRepo, productsRepo, salesRepo, withTransaction } from "./db";
+import { atualizarComReserva, criarComReserva, removerComReserva } from "./uniques";
 
 /**
  * Regras do catálogo de produtos.
@@ -94,15 +95,19 @@ export function stockLevel(product) {
 /* --------------------------------- escrita -------------------------------- */
 
 /** O código do produto identifica o item no catálogo e não pode repetir. */
-async function assertUniqueSku(sku, exceptId) {
-  const target = trim(sku).toUpperCase();
-  if (!target) return;
-  const rows = await productsRepo.list();
-  const clash = rows.find((row) => trim(row.sku).toUpperCase() === target && row.id !== exceptId);
-  if (clash) throw new Error(`O código ${target} já está em uso pelo produto "${clash.name}".`);
+/** Produto usado em ordem não pode ser excluído: a ordem perderia o item. */
+async function assertNotInOrders(id, name) {
+  const orders = await ordersRepo.list();
+  const used = orders.filter((order) => (order.products ?? []).some((item) => item.productId === id));
+  if (used.length > 0) {
+    const many = used.length > 1;
+    throw new Error(
+      `"${name}" aparece em ${used.length} ${many ? "ordens" : "ordem"} de serviço. ` +
+        "Inative o produto em vez de excluir, para não apagar o histórico.",
+    );
+  }
 }
 
-/** Produto usado em ordem não pode ser excluído: a ordem perderia o item. */
 /**
  * Produto vendido no balcão também não sai do cadastro.
  *
@@ -121,18 +126,6 @@ async function assertNotInSales(id, name) {
   }
 }
 
-async function assertNotInOrders(id, name) {
-  const orders = await ordersRepo.list();
-  const used = orders.filter((order) => (order.products ?? []).some((item) => item.productId === id));
-  if (used.length > 0) {
-    const many = used.length > 1;
-    throw new Error(
-      `"${name}" aparece em ${used.length} ${many ? "ordens" : "ordem"} de serviço. ` +
-        "Inative o produto em vez de excluir, para não apagar o histórico.",
-    );
-  }
-}
-
 export async function listProducts() {
   return productsRepo.list();
 }
@@ -143,17 +136,16 @@ export async function getProduct(id) {
 
 export async function createProduct(values) {
   const data = normalize(values);
-  await assertUniqueSku(data.sku);
-  return productsRepo.create({ ...data, stockLog: [] });
+  /* O código vira reserva em `uniques`, no mesmo ato que grava o produto. */
+  return criarComReserva("product-sku", { ...data, stockLog: [] });
 }
 
 export async function updateProduct(id, values) {
   const data = normalize(values);
-  await assertUniqueSku(data.sku, id);
   // O saldo não vem do formulário: estoque muda apenas por movimentação,
   // que registra de quanto para quanto foi e por quê.
   delete data.stock;
-  return productsRepo.update(id, data);
+  return atualizarComReserva("product-sku", id, data);
 }
 
 export async function removeProduct(id) {
@@ -161,7 +153,7 @@ export async function removeProduct(id) {
   if (!product) return false;
   await assertNotInOrders(id, product.name);
   await assertNotInSales(id, product.name);
-  return productsRepo.remove(id);
+  return removerComReserva("product-sku", id);
 }
 
 export async function setProductStatus(id, status) {

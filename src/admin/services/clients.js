@@ -1,6 +1,7 @@
-import { digits, formatCpf } from "../lib/format";
+import { digits } from "../lib/format";
 import { collectErrors, required, validateCpf, validateEmail, validatePhone } from "../lib/validation";
 import { clientsRepo, ordersRepo } from "./db";
+import { atualizarComReserva, criarComReserva, removerComReserva } from "./uniques";
 import { orderTotals } from "./orders";
 
 /**
@@ -83,17 +84,6 @@ function normalize(values) {
   };
 }
 
-/** Um CPF não pode pertencer a dois cadastros. */
-async function assertUniqueCpf(cpf, exceptId) {
-  const target = digits(cpf);
-  if (!target) return;
-  const rows = await clientsRepo.list();
-  const clash = rows.find((row) => digits(row.cpf) === target && row.id !== exceptId);
-  if (clash) {
-    throw new Error(`O CPF ${formatCpf(target)} já está cadastrado para ${clash.name}.`);
-  }
-}
-
 export async function listClients() {
   return clientsRepo.list();
 }
@@ -102,16 +92,15 @@ export async function getClient(id) {
   return clientsRepo.get(id);
 }
 
+/* O CPF é reservado num documento de `uniques`, no mesmo ato que grava o
+   cadastro: carregar a coleção e procurar repetido não cabe em transação, e
+   entre carregar e gravar cabia outro dispositivo com o mesmo CPF. */
 export async function createClient(values) {
-  const data = normalize(values);
-  await assertUniqueCpf(data.cpf);
-  return clientsRepo.create(data);
+  return criarComReserva("client-cpf", normalize(values));
 }
 
 export async function updateClient(id, values) {
-  const data = normalize(values);
-  await assertUniqueCpf(data.cpf, id);
-  return clientsRepo.update(id, data);
+  return atualizarComReserva("client-cpf", id, normalize(values));
 }
 
 /**
@@ -130,7 +119,7 @@ export async function removeClient(id) {
         "para preservar o histórico.",
     );
   }
-  return clientsRepo.remove(id);
+  return removerComReserva("client-cpf", id);
 }
 
 export async function setClientStatus(id, status) {

@@ -36,8 +36,39 @@ service cloud.firestore {
       allow list, write: if false;
     }
 
+    /* Reservas de valor único: um documento por CPF, código ou nome tomado, e o
+       id é o próprio valor normalizado. Fica FORA da lista liberada de
+       propósito — com `allow read, write` qualquer conta poderia sobrescrever a
+       reserva de outro registro e roubar o valor, apagar uma reserva e liberar
+       um CPF em uso, ou criar reservas só para sequestrar valores livres.
+
+       `create` é a trava de corrida: no Firestore ele falha se o documento já
+       existe, então dois cadastros simultâneos com o mesmo CPF não passam os
+       dois. `update` nunca: reserva não se edita, trocar valor é apagar uma e
+       criar outra.
+
+       O formato do id é cobrado aqui, e não só no painel. Se o aplicativo
+       normalizasse de um jeito e alguém gravasse de outro, existiriam duas
+       reservas para o mesmo valor lógico e a unicidade desapareceria em
+       silêncio. É contrato escrito em dois lugares que precisam concordar, e
+       `uniques.js` tem o outro lado — divergência vira teste que quebra.
+
+       A caixa faz parte do formato: código só em maiúsculas, nome só em
+       minúsculas. É por isso que o escape de `uniques.js` é decimal e não
+       hexadecimal, para não introduzir letra. */
+    match /uniques/{reserva} {
+      allow create: if liberado()
+        && reserva.matches('^(client-cpf-[0-9]{11}|product-sku-[A-Z0-9_-]{1,280}|service-name-[a-z0-9_-]{1,280})$')
+        && request.resource.data.keys().hasOnly(['ownerId', 'createdAt'])
+        && request.resource.data.ownerId is string
+        && request.resource.data.createdAt is string;
+      allow read, delete: if liberado();
+      allow update: if false;
+    }
+
     /* Dados do painel. A lista é fechada: uma coleção nova fica inacessível
-       até ser citada aqui, o que é o lado certo para errar. */
+       até ser citada aqui, o que é o lado certo para errar. `uniques` não entra
+       aqui: a regra acima é a dela, e esta liberaria o que aquela fecha. */
     match /{colecao}/{documento} {
       allow read, write: if liberado()
         && colecao in ['clients', 'products', 'services', 'orders', 'sales', 'cash', 'meta'];

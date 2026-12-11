@@ -1,5 +1,6 @@
 import { formatCurrency, parseDecimal } from "../lib/format";
 import { ordersRepo, servicesRepo } from "./db";
+import { atualizarComReserva, criarComReserva, removerComReserva } from "./uniques";
 
 /**
  * Regras do catálogo de serviços.
@@ -60,14 +61,6 @@ export function validateService(values) {
 }
 
 /** Dois serviços com o mesmo nome confundiriam a escolha na ordem de serviço. */
-async function assertUniqueName(name, exceptId) {
-  const target = trim(name).toLowerCase();
-  if (!target) return;
-  const rows = await servicesRepo.list();
-  const clash = rows.find((row) => trim(row.name).toLowerCase() === target && row.id !== exceptId);
-  if (clash) throw new Error(`Já existe um serviço chamado "${clash.name}".`);
-}
-
 async function assertNotInOrders(id, name) {
   const orders = await ordersRepo.list();
   const used = orders.filter((order) => (order.services ?? []).some((item) => item.serviceId === id));
@@ -90,21 +83,19 @@ export async function getService(id) {
 
 export async function createService(values) {
   const data = normalize(values);
-  await assertUniqueName(data.name);
-  return servicesRepo.create(data);
+  /* O nome vira reserva em `uniques`, no mesmo ato que grava o serviço. */
+  return criarComReserva("service-name", data);
 }
 
 export async function updateService(id, values) {
-  const data = normalize(values);
-  await assertUniqueName(data.name, id);
-  return servicesRepo.update(id, data);
+  return atualizarComReserva("service-name", id, normalize(values));
 }
 
 export async function removeService(id) {
   const service = await servicesRepo.get(id);
   if (!service) return false;
   await assertNotInOrders(id, service.name);
-  return servicesRepo.remove(id);
+  return removerComReserva("service-name", id);
 }
 
 export async function setServiceStatus(id, status) {

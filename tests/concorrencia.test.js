@@ -18,19 +18,23 @@ describe("as operações de dinheiro e estoque, em paralelo no emulador", () => 
   let db;
   let sales;
   let orders;
+  let caixa;
+  let clientes;
   let hoje;
 
   before(async () => {
     ({ db } = await conectarAoEmulador());
-    [sales, orders, { today: hoje }] = await Promise.all([
+    [sales, orders, caixa, clientes] = await Promise.all([
       import("../src/admin/services/sales"),
       import("../src/admin/services/orders"),
       import("../src/admin/services/cash"),
+      import("../src/admin/services/clients"),
     ]);
+    hoje = caixa.today;
   });
   after(desconectar);
   beforeEach(async () => {
-    await Promise.all(["products", "sales", "orders", "cash", "meta"].map(limparColecao));
+    await Promise.all(["products", "sales", "orders", "cash", "meta", "clients", "uniques"].map(limparColecao));
   });
 
   const venda = (productId, qty, price) => ({
@@ -102,5 +106,72 @@ describe("as operações de dinheiro e estoque, em paralelo no emulador", () => 
     const r = await Promise.allSettled([orders.withdrawStock("o1"), orders.withdrawStock("o1")]);
     assert.equal(r.filter((x) => x.status === "fulfilled").length, 1, "a baixa aconteceu duas vezes");
     assert.equal((await db.productsRepo.get("p3")).stock, 3, "o estoque saiu em dobro");
+  });
+
+  /* O terceiro critério de aceitação da etapa 2.1: dois recebimentos que,
+     somados, passariam do total da ordem. */
+  const recebimento = (orderId, amount) => ({
+    type: "entrada", date: hoje(), amount: String(amount), method: "dinheiro",
+    category: "Serviço", description: "Recebimento", notes: "", orderId, productId: "", saleId: "",
+  });
+
+  test("dois recebimentos em paralelo não passam do total da ordem", async () => {
+    await semear("orders/o2", { number: inteiro(1), paidAmount: inteiro(0) });
+    await db.ordersRepo.update("o2", { services: [{ price: 100, qty: 1 }], products: [], discount: 0 });
+
+    const r = await Promise.allSettled([
+      caixa.createEntry(recebimento("o2", 60)),
+      caixa.createEntry(recebimento("o2", 60)),
+    ]);
+    const passaram = r.filter((x) => x.status === "fulfilled");
+    assert.equal(passaram.length, 1, `esperava um recebimento, deu ${passaram.length}`);
+    assert.match(r.find((x) => x.status === "rejected").reason.message, /passa do que falta receber|totalmente recebida/);
+
+    assert.equal((await db.ordersRepo.get("o2")).paidAmount, 60, "o recebido da ordem passou do total");
+    assert.equal((await db.cashRepo.list()).length, 1, "gravou lançamento que a ordem não suporta");
+  });
+
+  test("quatro recebimentos de 30 em paralelo numa ordem de 100: três passam, recebido fica 90", async () => {
+    await semear("orders/o3", { number: inteiro(2), paidAmount: inteiro(0) });
+    await db.ordersRepo.update("o3", { services: [{ price: 100, qty: 1 }], products: [], discount: 0 });
+
+    const r = await Promise.allSettled(Array.from({ length: 4 }, () => caixa.createEntry(recebimento("o3", 30))));
+    assert.equal(r.filter((x) => x.status === "fulfilled").length, 3);
+
+    const recebido = (await db.ordersRepo.get("o3")).paidAmount;
+    assert.equal(recebido, 90, `recebido final ${recebido}`);
+    assert.deepEqual(await caixa.conferirRecebidos(), [], "o recebido guardado desgarrou da soma real");
+  });
+
+  /* O critério 1 da etapa 2.3: dois cadastros concorrentes com o mesmo CPF.
+     Quem garante aqui é o `create` do Firestore, que falha se o documento da
+     reserva já existe. */
+  const cliente = (nome) => ({
+    name: nome, type: "pf", cpf: "52998224725", email: "", phone: "35988887777", status: "ativo",
+  });
+
+  test("dois cadastros em paralelo com o mesmo CPF: um passa, o outro é recusado", async () => {
+    const r = await Promise.allSettled([
+      clientes.createClient(cliente("Ana")),
+      clientes.createClient(cliente("Bruno")),
+    ]);
+    const passaram = r.filter((x) => x.status === "fulfilled");
+    assert.equal(passaram.length, 1, `esperava um cadastro, deu ${passaram.length}`);
+    assert.match(r.find((x) => x.status === "rejected").reason.message, /já está cadastrado|já está em uso/);
+
+    const salvos = await db.clientsRepo.list();
+    assert.equal(salvos.length, 1, "gravou dois cadastros com o mesmo CPF");
+    assert.equal((await db.uniquesRepo.get("client-cpf-52998224725"))?.ownerId, salvos[0].id);
+  });
+
+  test("cinco cadastros em paralelo com o mesmo CPF deixam um só", async () => {
+    const r = await Promise.allSettled(
+      Array.from({ length: 5 }, (_, i) => clientes.createClient(cliente(`Pessoa ${i}`))),
+    );
+    assert.equal(r.filter((x) => x.status === "fulfilled").length, 1);
+    assert.equal((await db.clientsRepo.list()).length, 1);
+
+    const { conferirReservas } = await import("../src/admin/services/uniques");
+    assert.deepEqual(await conferirReservas(), [], "sobrou reserva órfã de um cadastro que não existe");
   });
 });

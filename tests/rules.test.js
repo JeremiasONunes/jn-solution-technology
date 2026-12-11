@@ -5,7 +5,7 @@ import {
   assertSucceeds,
   initializeTestEnvironment,
 } from "@firebase/rules-unit-testing";
-import { collection, doc, getDoc, getDocs, setDoc } from "firebase/firestore";
+import { collection, deleteDoc, doc, getDoc, getDocs, setDoc, updateDoc } from "firebase/firestore";
 
 /**
  * Regras do Firestore, contra o emulador.
@@ -40,6 +40,12 @@ before(async () => {
       port: 8080,
     },
   });
+
+  /* Base limpa antes de semear. Sem isto a suíte depende da ordem dos
+     arquivos: outro teste deixa uma reserva gravada, o `setDoc` daqui passa a
+     ser update em vez de create, e a regra nega — corretamente, pelo motivo
+     errado. */
+  await env.clearFirestore();
 
   // Quem libera o acesso é a existência de users/{uid}, e nenhum cliente
   // consegue escrever ali — então a semeadura tem de ignorar as regras.
@@ -120,5 +126,74 @@ describe("a coleção users", () => {
 
   test("ninguém lista a coleção", async () => {
     await assertFails(getDocs(collection(env.authenticatedContext(DONO).firestore(), "users")));
+  });
+});
+
+/* A reserva é dado de controle, não cadastro: a regra dela é mais estreita que
+   a das coleções liberadas, e é isso que precisa ser provado. Jogá-la na lista
+   geral seria abrir um buraco ao fechar outro. */
+describe("a coleção uniques", () => {
+  const reserva = { ownerId: "cliente-1", createdAt: "2026-12-11T00:00:00.000Z" };
+
+  test("conta liberada cria reserva bem formada dos três tipos", async () => {
+    const db = env.authenticatedContext(DONO).firestore();
+    await assertSucceeds(setDoc(doc(db, "uniques", "client-cpf-52998224725"), reserva));
+    await assertSucceeds(setDoc(doc(db, "uniques", "product-sku-MNT-PST-4G"), reserva));
+    await assertSucceeds(setDoc(doc(db, "uniques", "service-name-formata_195_167_195_163o"), reserva));
+  });
+
+  test("conta sem acesso não cria nem lê reserva", async () => {
+    const db = env.authenticatedContext(ESTRANHO).firestore();
+    await assertFails(setDoc(doc(db, "uniques", "client-cpf-11144477735"), reserva));
+    await assertFails(getDoc(doc(db, "uniques", "client-cpf-11144477735")));
+  });
+
+  /* Editar reserva é como se rouba um valor: o dono trocaria sem que o valor
+     fosse liberado. Trocar valor é apagar uma reserva e criar outra. */
+  test("editar uma reserva é sempre negado, mesmo para conta liberada", async () => {
+    const db = env.authenticatedContext(DONO).firestore();
+    const id = "client-cpf-99999999999";
+    await assertSucceeds(setDoc(doc(db, "uniques", id), reserva));
+    await assertFails(updateDoc(doc(db, "uniques", id), { ownerId: "outro" }));
+    await assertFails(setDoc(doc(db, "uniques", id), { ...reserva, ownerId: "outro" }));
+  });
+
+  test("apagar reserva é permitido: é como o valor volta a ficar livre", async () => {
+    const db = env.authenticatedContext(DONO).firestore();
+    const id = "product-sku-PARA-APAGAR";
+    await assertSucceeds(setDoc(doc(db, "uniques", id), reserva));
+    await assertSucceeds(deleteDoc(doc(db, "uniques", id)));
+  });
+
+  /* O formato do id é metade do contrato: se o painel normaliza de um jeito e
+     alguém grava de outro, existem duas reservas para o mesmo valor lógico. */
+  test("id fora do formato é negado", async () => {
+    const db = env.authenticatedContext(DONO).firestore();
+    for (const id of [
+      "client-cpf-5299822472",
+      "client-cpf-529982247250",
+      "client-cpf-529.982.247-25",
+      "product-sku-mnt-pst-4g",
+      "service-name-FORMATACAO",
+      "tipo-inventado-abc",
+      "client-cpf-",
+      `product-sku-${"A".repeat(281)}`,
+    ]) {
+      await assertFails(setDoc(doc(db, "uniques", id), reserva));
+    }
+  });
+
+  test("campo a mais, campo faltando ou tipo errado é negado", async () => {
+    const db = env.authenticatedContext(DONO).firestore();
+    const id = "client-cpf-12345678901";
+    await assertFails(setDoc(doc(db, "uniques", id), { ...reserva, extra: 1 }));
+    await assertFails(setDoc(doc(db, "uniques", id), { ownerId: "x" }));
+    await assertFails(setDoc(doc(db, "uniques", id), { ...reserva, ownerId: 7 }));
+  });
+
+  test("uniques não entra na lista liberada: a regra estreita é a única dela", async () => {
+    await assertFails(
+      setDoc(doc(env.authenticatedContext(DONO).firestore(), "uniques", "qualquer-coisa"), { x: 1 }),
+    );
   });
 });

@@ -53,6 +53,11 @@ export const settingsStore = makeDocStore("settings");
    transação caia no mesmo lugar que `tx.get("meta", ...)` lê. */
 export const metaRepo = makeRepo("meta");
 
+/* Reservas de valor único: um documento por CPF, código ou nome tomado. Também
+   é controle, e tem regra própria no firestore.rules — criar e apagar sim,
+   editar nunca. Ver `uniques.js`. */
+export const uniquesRepo = makeRepo("uniques");
+
 /** Mostrado em Configurações, para não haver dúvida de onde o dado está. */
 export const dataBackend = firebaseEnabled ? "firestore" : "local";
 
