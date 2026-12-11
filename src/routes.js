@@ -51,6 +51,38 @@ export const routes = [
      */
     lastmod: "2026-12-11",
   },
+  {
+    path: "/servicos",
+    title: "Serviços de TI em Pouso Alegre | JNunes Tech",
+    description:
+      "Manutenção de computadores, infraestrutura de TI e desenvolvimento de sites e sistemas. Veja o que cada serviço inclui e fale com a JNunes Tech.",
+    breadcrumb: "Serviços",
+    lastmod: "2026-12-11",
+  },
+  {
+    path: "/cases",
+    title: "Cases | Sistemas desenvolvidos pela JNunes Tech",
+    description:
+      "Sistemas que desenvolvemos e hoje estão em operação, com o problema que cada um resolve e as tecnologias usadas.",
+    breadcrumb: "Cases",
+    lastmod: "2026-12-11",
+  },
+  {
+    path: "/sobre",
+    title: "Sobre a JNunes Tech | Consultoria de TI no Sul de Minas",
+    description:
+      "Como a JNunes Tech trabalha: entender o cenário antes de propor solução. Conheça os princípios e as etapas de atendimento.",
+    breadcrumb: "Sobre",
+    lastmod: "2026-12-11",
+  },
+  {
+    path: "/contato",
+    title: "Contato | JNunes Tech em Pouso Alegre e Sul de Minas",
+    description:
+      "Fale com a JNunes Tech pelo WhatsApp. Atendimento presencial em Pouso Alegre e remoto para o Sul de Minas.",
+    breadcrumb: "Contato",
+    lastmod: "2026-12-11",
+  },
 ];
 
 export const isAdminPath = (pathname) => String(pathname ?? "").startsWith(adminPrefix);

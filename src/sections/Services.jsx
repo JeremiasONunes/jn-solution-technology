@@ -5,7 +5,22 @@ import SectionTitle from "../components/SectionTitle";
 import ServiceCard from "../components/ServiceCard";
 import { services } from "../data/services";
 
-export default function Services() {
+/**
+ * Lista completa dos serviços, com o que cada um inclui.
+ *
+ * Mora em /servicos. A home mostra `ServicesSummary`, que é o resumo: título,
+ * uma linha e link para cá. Os dois saem do mesmo `services`, então o detalhe
+ * não existe em dois lugares.
+ *
+ * Título e descrição entram por prop porque a página própria precisa de um h1
+ * que diga qual é o serviço e onde ele é prestado, e a home precisa da frase
+ * de abertura.
+ */
+export default function Services({
+  as = "h2",
+  title = "A tecnologia da sua rotina, em boas mãos.",
+  description = "Do equipamento que você usa todos os dias aos sistemas que movem o seu negócio: suporte técnico e desenvolvimento com o mesmo cuidado.",
+}) {
   return (
     <section
       id="servicos"
@@ -13,11 +28,7 @@ export default function Services() {
       className="relative isolate overflow-hidden py-16 sm:py-20 lg:py-16"
     >
       <Container>
-        <SectionTitle
-          id="servicos-title"
-          title="A tecnologia da sua rotina, em boas mãos."
-          description="Do equipamento que você usa todos os dias aos sistemas que movem o seu negócio: suporte técnico e desenvolvimento com o mesmo cuidado."
-        />
+        <SectionTitle as={as} id="servicos-title" title={title} description={description} />
 
         <div className="relative mt-10">
           {/* luzes em degradê que o vidro dos cards desfoca */}

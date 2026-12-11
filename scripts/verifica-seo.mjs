@@ -41,6 +41,11 @@ const ler = async (caminho) => {
   }
 };
 
+/** O que cada rota declarou, para conferir unicidade depois da varredura. */
+const vistos = { title: new Map(), description: new Map() };
+/** Destino interno -> rotas que apontam para ele, para achar link quebrado. */
+const destinos = new Map();
+
 for (const route of routes) {
   const html = await ler(route.path);
   if (!html) continue;
@@ -62,7 +67,59 @@ for (const route of routes) {
     `só ${corpo.length} caracteres de texto no HTML inicial (mínimo ${MINIMO_CARACTERES})`,
   );
 
+  // Trilha só nas internas: a home é o primeiro nível e não tem o que trilhar.
+  exigir(
+    Boolean(route.breadcrumb) === html.includes('"BreadcrumbList"'),
+    route.breadcrumb ? "falta BreadcrumbList" : "home não deveria ter BreadcrumbList",
+  );
+
+  for (const campo of ["title", "description"]) {
+    const anterior = vistos[campo].get(route[campo]);
+    if (anterior) falhas.push(`${route.path}: ${campo} igual ao de ${anterior}`);
+    else vistos[campo].set(route[campo], route.path);
+  }
+
+  // Todo href que começa com uma barra e não é do painel: ou é rota do mapa,
+  // ou é arquivo em dist. Link interno quebrado não aparece em build nem em
+  // lint — só em quem clica.
+  for (const [, destino] of html.matchAll(/href="(\/[^"#?]*)[^"]*"/g)) {
+    if (!destinos.has(destino)) destinos.set(destino, new Set());
+    destinos.get(destino).add(route.path);
+  }
+
   console.log(`[seo] ${route.path.padEnd(28)} ${corpo.length} caracteres, h1 presente`);
+}
+
+/*
+  O 404 entra na varredura de links porque é página de verdade, com menu
+  próprio, e foi exatamente ali que os links antigos de âncora sobreviveram
+  mais tempo: ela não é gerada pelo pré-renderizador, então nada a obrigava a
+  acompanhar o mapa de rotas.
+*/
+const pagina404 = await readFile(join(dist, "404.html"), "utf8").catch(() => null);
+if (!pagina404) falhas.push("404.html: arquivo não gerado");
+else {
+  if (!pagina404.includes("noindex")) falhas.push("404.html: falta noindex");
+  for (const [, destino] of pagina404.matchAll(/href="(\/[^"#?]*)[^"]*"/g)) {
+    if (!destinos.has(destino)) destinos.set(destino, new Set());
+    destinos.get(destino).add("404.html");
+  }
+}
+
+const caminhos = new Set(routes.map((route) => route.path));
+let quebrados = 0;
+for (const [destino, origens] of destinos) {
+  if (caminhos.has(destino) || destino.startsWith(adminPrefix)) continue;
+  const existe = await readFile(join(dist, destino))
+    .then(() => true)
+    .catch(() => false);
+  if (!existe) {
+    quebrados += 1;
+    falhas.push(`link interno quebrado: ${destino} (em ${[...origens].join(", ")})`);
+  }
+}
+if (!quebrados) {
+  console.log(`[seo] ${"links internos".padEnd(28)} ${destinos.size} destino(s), nenhum quebrado`);
 }
 
 // A casca do painel tem de ser o oposto: sem conteúdo e fora do índice.

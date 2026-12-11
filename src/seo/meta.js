@@ -131,6 +131,45 @@ export function schemaFor(route) {
     ],
   };
 
+  const pagina = {
+    "@type": "WebPage",
+    "@id": `${absoluteUrl(route.path)}#pagina`,
+    url: absoluteUrl(route.path),
+    name: route.title,
+    description: route.description,
+    inLanguage: "pt-BR",
+    isPartOf: { "@id": `${siteUrl}/#site` },
+    about: { "@id": `${siteUrl}/#business` },
+  };
+
+  /*
+    Trilha de dois níveis: Início > esta página. O site é raso de propósito, e
+    declarar um nível que não existe na navegação seria descrever uma
+    hierarquia inventada.
+
+    A home não tem trilha. Ela é o primeiro nível, e uma BreadcrumbList com um
+    item só não diz nada que a URL já não diga.
+  */
+  const trilha = route.breadcrumb
+    ? [
+        {
+          "@type": "BreadcrumbList",
+          "@id": `${absoluteUrl(route.path)}#trilha`,
+          itemListElement: [
+            { "@type": "ListItem", position: 1, name: "Início", item: `${siteUrl}/` },
+            {
+              "@type": "ListItem",
+              position: 2,
+              name: route.breadcrumb,
+              item: absoluteUrl(route.path),
+            },
+          ],
+        },
+      ]
+    : [];
+
+  if (trilha.length) pagina.breadcrumb = { "@id": `${absoluteUrl(route.path)}#trilha` };
+
   return {
     "@context": "https://schema.org",
     "@graph": [
@@ -143,16 +182,8 @@ export function schemaFor(route) {
         inLanguage: "pt-BR",
         publisher: { "@id": `${siteUrl}/#business` },
       },
-      {
-        "@type": "WebPage",
-        "@id": `${absoluteUrl(route.path)}#pagina`,
-        url: absoluteUrl(route.path),
-        name: route.title,
-        description: route.description,
-        inLanguage: "pt-BR",
-        isPartOf: { "@id": `${siteUrl}/#site` },
-        about: { "@id": `${siteUrl}/#business` },
-      },
+      pagina,
+      ...trilha,
     ],
   };
 }

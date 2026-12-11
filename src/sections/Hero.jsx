@@ -1,4 +1,4 @@
-import { ArrowDown, MessageCircle } from "lucide-react";
+import { ArrowRight, MessageCircle } from "lucide-react";
 import { buttonClass } from "../components/buttonStyles";
 import Container from "../components/Container";
 import { GlassGlow } from "../components/glass";
@@ -46,9 +46,13 @@ export default function Hero() {
               <MessageCircle className="size-5" aria-hidden="true" />
               Solicitar orçamento
             </WhatsAppLink>
-            <a href="#servicos" className={buttonClass({ variant: "secondary", size: "lg" })}>
+            {/* Vai direto para /servicos, e não rola até o resumo: a seta para
+                baixo prometia conteúdo logo abaixo, mas o detalhe de cada
+                serviço está na página, e um clique a menos é um clique a
+                menos até o orçamento. */}
+            <a href="/servicos" className={buttonClass({ variant: "secondary", size: "lg" })}>
               Conheça nossos serviços
-              <ArrowDown className="size-4" aria-hidden="true" />
+              <ArrowRight className="size-4" aria-hidden="true" />
             </a>
           </Reveal>
 

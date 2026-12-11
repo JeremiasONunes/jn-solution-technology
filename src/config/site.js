@@ -35,12 +35,17 @@ export const whatsappMessages = {
   quote: "Olá! Gostaria de solicitar um orçamento com a JNunes Tech Solution.",
 };
 
+/**
+ * Menu principal. Caminhos, não âncoras: cada item é uma página servida com
+ * HTML próprio, e âncora não chega ao servidor — `/#servicos` seria sempre a
+ * home para o Google, por mais que o navegador role até a seção.
+ */
 export const navLinks = [
-  { id: "inicio", label: "Início" },
-  { id: "servicos", label: "Serviços" },
-  { id: "cases", label: "Cases" },
-  { id: "sobre", label: "Sobre" },
-  { id: "contato", label: "Contato" },
+  { href: "/", label: "Início" },
+  { href: "/servicos", label: "Serviços" },
+  { href: "/cases", label: "Cases" },
+  { href: "/sobre", label: "Sobre" },
+  { href: "/contato", label: "Contato" },
 ];
 
 export function getWhatsAppLink(message = whatsappMessages.general) {

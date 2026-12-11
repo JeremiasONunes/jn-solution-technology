@@ -7,7 +7,15 @@ import WhatsAppLink from "../components/WhatsAppLink";
 import { whatsappMessages } from "../config/site";
 import { services } from "../data/services";
 
-export default function Contact() {
+/**
+ * Bloco de conversão. Aparece no fim de toda página e é a própria /contato,
+ * onde o título vira h1 — daí `as`.
+ */
+export default function Contact({
+  as: Heading = "h2",
+  title = "Sua próxima solução começa com uma conversa.",
+  description = "Conte o que você precisa. Vamos entender seu cenário e conversar sobre a melhor solução para você ou sua empresa.",
+}) {
   return (
     <section
       id="contato"
@@ -25,15 +33,14 @@ export default function Contact() {
 
             <div className="lg:flex lg:items-end lg:justify-between lg:gap-12">
               <div className="max-w-2xl">
-                <h2
+                <Heading
                   id="contato-title"
                   className="text-3xl leading-tight font-bold tracking-[-0.01em] text-slate-900 sm:text-5xl"
                 >
-                  Sua próxima solução começa com uma conversa.
-                </h2>
+                  {title}
+                </Heading>
                 <p className="mt-5 text-base leading-relaxed text-slate-600 sm:text-lg">
-                  Conte o que você precisa. Vamos entender seu cenário e conversar sobre a melhor
-                  solução para você ou sua empresa.
+                  {description}
                 </p>
               </div>
 

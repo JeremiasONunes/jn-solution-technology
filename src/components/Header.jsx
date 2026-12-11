@@ -1,25 +1,26 @@
 import { ArrowUpRight, Menu, X } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { navLinks, whatsappMessages } from "../config/site";
-import { useActiveSection } from "../hooks/useActiveSection";
 import { useScrolled } from "../hooks/useScrolled";
 import { buttonClass } from "./buttonStyles";
 import Container from "./Container";
 import Logo from "./Logo";
 import WhatsAppLink from "./WhatsAppLink";
 
-const sectionIds = navLinks.map((link) => link.id);
-
 /*
  * Barra flutuante em pílula: não encosta nas bordas e deixa o conteúdo passar
  * desfocado por trás. A sombra se aprofunda ao rolar, para a barra se destacar
  * quando há conteúdo embaixo dela.
+ *
+ * `current` é o caminho da página, e vem por prop. O item ativo passa a ser
+ * uma propriedade do documento, não do quanto a pessoa rolou: observar seções
+ * na tela não serve mais, cada uma tem página própria — e o valor precisa ser
+ * o mesmo na pré-renderização e no navegador, senão a hidratação discorda.
  */
-export default function Header() {
+export default function Header({ current = "/" }) {
   const [open, setOpen] = useState(false);
   const toggleRef = useRef(null);
   const scrolled = useScrolled();
-  const active = useActiveSection(sectionIds);
 
   // Esc fecha o menu; ao chegar ao layout desktop o menu mobile é recolhido.
   useEffect(() => {
@@ -64,8 +65,8 @@ export default function Header() {
           }`}
         >
           <a
-            href="#inicio"
-            aria-label="JNunes Tech Soluções — voltar ao início"
+            href="/"
+            aria-label="JNunes Tech — ir para a página inicial"
             onClick={closeMenu}
             className="shrink-0 rounded-full"
           >
@@ -75,13 +76,13 @@ export default function Header() {
           {/* coluna central: os links ficam centrados na barra, não encostados no logo */}
           <nav aria-label="Navegação principal" className="hidden justify-center lg:flex">
             <ul className="flex items-center gap-1">
-              {navLinks.map(({ id, label }) => {
-                const isActive = active === id;
+              {navLinks.map(({ href, label }) => {
+                const isActive = current === href;
                 return (
-                  <li key={id}>
+                  <li key={href}>
                     <a
-                      href={`#${id}`}
-                      aria-current={isActive ? "location" : undefined}
+                      href={href}
+                      aria-current={isActive ? "page" : undefined}
                       className={`relative block rounded-full px-3.5 py-2 text-[15px] font-medium transition-colors duration-200 ${
                         isActive ? "text-slate-900" : "text-slate-600 hover:text-slate-900"
                       }`}
@@ -141,20 +142,22 @@ export default function Header() {
             <div className="pointer-events-auto mt-2 rounded-3xl border border-white/80 bg-white/90 p-2 shadow-[0_18px_40px_-16px_rgb(15_23_42/0.25)] ring-1 ring-slate-200/70 backdrop-blur-xl">
               <nav aria-label="Navegação mobile">
                 <ul className="space-y-1">
-                  {navLinks.map(({ id, label }) => (
-                    <li key={id}>
+                  {navLinks.map(({ href, label }) => (
+                    <li key={href}>
                       <a
-                        href={`#${id}`}
+                        href={href}
                         onClick={closeMenu}
-                        aria-current={active === id ? "location" : undefined}
+                        aria-current={current === href ? "page" : undefined}
                         className={`flex items-center justify-between rounded-2xl px-4 py-3 text-base font-medium transition-colors ${
-                          active === id
+                          current === href
                             ? "bg-blue-50 text-slate-900"
                             : "text-slate-700 hover:bg-slate-50 hover:text-slate-900"
                         }`}
                       >
                         {label}
-                        {active === id && <span className="size-1.5 rounded-full bg-blue-600" aria-hidden="true" />}
+                        {current === href && (
+                          <span className="size-1.5 rounded-full bg-blue-600" aria-hidden="true" />
+                        )}
                       </a>
                     </li>
                   ))}

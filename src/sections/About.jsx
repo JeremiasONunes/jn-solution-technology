@@ -4,7 +4,11 @@ import Reveal from "../components/Reveal";
 import SectionTitle from "../components/SectionTitle";
 import { pillars, workSteps } from "../data/company";
 
-export default function About() {
+export default function About({
+  as = "h2",
+  title = "Mais do que tecnologia. Parceria para evoluir.",
+  description = null,
+}) {
   return (
     <section
       id="sobre"
@@ -14,10 +18,7 @@ export default function About() {
 
       <Container className="grid gap-14 lg:grid-cols-2 lg:gap-20">
         <div>
-          <SectionTitle
-            id="sobre-title"
-            title="Mais do que tecnologia. Parceria para evoluir."
-          />
+          <SectionTitle as={as} id="sobre-title" title={title} description={description} />
 
           <Reveal delay={100} className="mt-6 space-y-5 text-base leading-relaxed text-slate-600 sm:text-lg">
             <p>

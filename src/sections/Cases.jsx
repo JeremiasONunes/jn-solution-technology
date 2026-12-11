@@ -4,14 +4,21 @@ import Reveal from "../components/Reveal";
 import SectionTitle from "../components/SectionTitle";
 import { cases } from "../data/cases";
 
-export default function Cases() {
+export default function Cases({
+  as = "h2",
+  title = "Soluções que já estão em operação.",
+  description = "Conheça na prática algumas soluções digitais desenvolvidas pela JN.",
+  action = null,
+}) {
   return (
     <section id="cases" aria-labelledby="cases-title" className="relative py-16 sm:py-20 lg:py-16">
       <Container>
         <SectionTitle
+          as={as}
           id="cases-title"
-          title="Soluções que já estão em operação."
-          description="Conheça na prática algumas soluções digitais desenvolvidas pela JN."
+          title={title}
+          description={description}
+          action={action}
         />
 
         <ul className="mt-10 space-y-8">

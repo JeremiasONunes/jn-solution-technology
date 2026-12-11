@@ -28,19 +28,21 @@ export default function Footer() {
         </div>
 
         <FooterColumn title="Navegação">
-          {navLinks.map(({ id, label }) => (
-            <li key={id}>
-              <a href={`#${id}`} className={linkClass}>
+          {navLinks.map(({ href, label }) => (
+            <li key={href}>
+              <a href={href} className={linkClass}>
                 {label}
               </a>
             </li>
           ))}
         </FooterColumn>
 
+        {/* Cada serviço aponta para o card dele dentro de /servicos. A âncora
+            sozinha levaria à seção da página atual, que nem sempre existe. */}
         <FooterColumn title="Serviços">
           {services.map(({ id, title }) => (
             <li key={id}>
-              <a href={`#${id}`} className={linkClass}>
+              <a href={`/servicos#${id}`} className={linkClass}>
                 {title}
               </a>
             </li>
@@ -89,7 +91,9 @@ export default function Footer() {
               Área administrativa
             </a>
           </div>
-          <a href="#inicio" className="inline-flex items-center gap-1.5 transition-colors hover:text-slate-900">
+          {/* `#conteudo` é o <main>, que existe em toda página; `#inicio` é o
+              Hero, que só a home tem. */}
+          <a href="#conteudo" className="inline-flex items-center gap-1.5 transition-colors hover:text-slate-900">
             Voltar ao topo
             <ArrowUp className="size-4" aria-hidden="true" />
           </a>
