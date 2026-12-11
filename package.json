@@ -10,6 +10,7 @@
     "build:ssr": "vite build --ssr src/entry-server.jsx --outDir dist-ssr",
     "build:pages": "node scripts/prerender.mjs && node scripts/sitemap.mjs",
     "verifica:seo": "node scripts/verifica-seo.mjs",
+    "ensaio": "firebase emulators:exec --project demo-jn-regras --only firestore,auth \"node --import ./tests/preparar.mjs scripts/ensaio-restauracao.mjs\"",
     "lint": "oxlint",
     "preview": "vite preview",
     "test": "firebase emulators:exec --project demo-jn-regras --only firestore,auth \"node --import ./tests/preparar.mjs --test --test-concurrency=1\"",

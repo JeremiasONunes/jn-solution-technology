@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { beforeEach, describe, test } from "node:test";
+import { importData, restoreDemo, wipeRecords } from "../src/admin/services/backup";
 import { createClient, removeClient, updateClient } from "../src/admin/services/clients";
 import { clientsRepo, uniquesRepo } from "../src/admin/services/db";
 import { createProduct } from "../src/admin/services/products";
@@ -153,5 +154,59 @@ describe("varredura de reservas órfãs", () => {
     const ana = await createClient(cliente());
     await clientsRepo.remove(ana.id);
     await assert.rejects(() => createClient(cliente({ name: "Bruno" })), /varredura de reservas órfãs/);
+  });
+});
+
+/* O critério da Etapa 6 do plano de segurança é a restauração dar certo, e não
+   só o arquivo existir. Trocar a base inteira não tocava nas reservas: as
+   antigas prendiam valores que ficaram livres, e a marca de migração seguia
+   dizendo que já rodou — a unicidade saía do ar sem avisar ninguém. */
+describe("trocar a base inteira refaz as reservas", () => {
+  beforeEach(() => globalThis.limparBase());
+
+  const bruno = {
+    id: "c9", name: "Bruno", type: "pf", cpf: "11144477735",
+    email: "", phone: "", status: "ativo", createdAt: "2026-01-01T12:00:00.000Z",
+  };
+
+  test("importar backup solta o CPF que saiu e prende o que entrou", async () => {
+    await createClient(cliente());
+    await importData({ clients: [bruno] });
+
+    // O CPF da Ana não está mais na base, então voltou a ficar livre.
+    await createClient(cliente({ name: "Carla" }));
+    // O do Bruno veio no arquivo e passou a estar em uso.
+    await assert.rejects(
+      () => createClient(cliente({ name: "Dani", cpf: "11144477735" })),
+      /já está cadastrado para Bruno/,
+    );
+  });
+
+  test("esvaziar a base solta todos os valores", async () => {
+    await createClient(cliente());
+    await createProduct(produto());
+    await createService(servico());
+    await wipeRecords();
+
+    assert.deepEqual(await uniquesRepo.list(), []);
+    await createClient(cliente({ name: "Carla" }));
+    await createProduct(produto({ name: "Outro" }));
+    await createService(servico({ description: "" }));
+  });
+
+  test("voltar à demonstração prende os valores da demonstração", async () => {
+    await restoreDemo();
+    const [primeiro] = await clientsRepo.list();
+    await assert.rejects(
+      () => createClient(cliente({ name: "Dani", cpf: primeiro.cpf })),
+      /já está cadastrado/,
+    );
+  });
+
+  test("não sobra reserva órfã depois da troca", async () => {
+    await createClient(cliente());
+    await importData({ clients: [bruno] });
+    await createClient(cliente({ name: "Carla" }));
+    assert.deepEqual(await conferirReservas(), []);
   });
 });

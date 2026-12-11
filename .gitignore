@@ -33,3 +33,7 @@ dist-ssr
 # Firebase CLI
 .firebase/
 firebase-debug.log
+
+# Backup exportado pelo painel. Traz nome, CPF e telefone de clientes reais:
+# guardar fora do repositório, e o ensaio de restauração só o lê desta máquina.
+painel-jnunes-tech-*.json

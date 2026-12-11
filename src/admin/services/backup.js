@@ -5,6 +5,7 @@ import { seedProducts } from "../data/seedProducts";
 import { seedSales } from "../data/seedSales";
 import { seedServices } from "../data/seedServices";
 import { cashRepo, clientsRepo, ordersRepo, productsRepo, salesRepo, servicesRepo, settingsStore } from "./db";
+import { reiniciarReservas } from "./uniques";
 
 /**
  * Cópia de segurança dos dados do painel.
@@ -127,17 +128,20 @@ export async function importData(data) {
     await repo.replaceAll(Array.isArray(data[key]) ? data[key] : []);
   }
   if (data.settings && typeof data.settings === "object") await settingsStore.write(data.settings);
+  await reiniciarReservas();
   return countRecords();
 }
 
 /** Volta aos dados de demonstração. Não mexe nas configurações da empresa. */
 export async function restoreDemo() {
   for (const { seed, repo } of collections) await repo.replaceAll(clone(seed));
+  await reiniciarReservas();
   return countRecords();
 }
 
 /** Esvazia todas as coleções. Não mexe nas configurações da empresa. */
 export async function wipeRecords() {
   for (const { repo } of collections) await repo.replaceAll([]);
+  await reiniciarReservas();
   return countRecords();
 }

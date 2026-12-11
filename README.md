@@ -156,24 +156,91 @@ Regra que atravessa o sistema: **venda de produto só entra pelo PDV.** A catego
 
 ## Segurança
 
-O que está no lugar:
+O plano e o estado de cada etapa estão em [`PLANO-SEGURANCA.md`](PLANO-SEGURANCA.md). O que está no lugar:
 
 - Autenticação no servidor (Firebase Auth); nenhuma senha no código.
-- Acesso por lista: estar logado não libera nada, só a existência de `users/{uid}`.
-- Regras publicadas em [`firestore.rules`](firestore.rules), com lista fechada de coleções — uma coleção nova fica inacessível até ser citada lá.
-- Cabeçalhos: HSTS, `X-Frame-Options: DENY`, `nosniff`, Referrer-Policy, Permissions-Policy.
+- Acesso por lista: estar logado não libera nada, só a existência de `users/{uid}`, que ninguém escreve de fora do console do Firebase.
+- **Papéis cobrados na regra.** `operador` faz o trabalho do dia; excluir, cancelar venda, lançar dinheiro à mão e mexer nas configurações é do dono. Documento de acesso sem `role` pode tudo, de propósito — restringir é escrever `role: "operador"` no documento da pessoa.
+- **Regras validam o formato do que é gravado**, não só quem entra: campos obrigatórios, tipos, faixas (`stock >= 0`, `amount > 0`), conjuntos (`status`, `method`) e imutabilidade de `number`, `createdAt` e `openedAt`.
+- **Autoria cobrada na regra.** Todo registro tem `createdBy` e `updatedBy`, e a regra exige que sejam o uid de quem grava. `history` das ordens e `stockLog` dos produtos também guardam quem.
+- **Transações** no que move dinheiro e estoque: venda, baixa de estoque, recebimento e compra valem ou falham junto. Número de ordem e de venda vêm de um contador, não de `max + 1`.
+- **Unicidade por reserva:** um documento em `uniques` por CPF, código de produto e nome de serviço tomado, com o id sendo o próprio valor — é o `create` do Firestore que recusa o segundo cadastro simultâneo.
+- Cabeçalhos: CSP, HSTS, `X-Frame-Options: DENY`, `nosniff`, Referrer-Policy, Permissions-Policy.
 - Dados em São Paulo, pela LGPD.
 
 O que **ainda não** está, e é importante saber:
 
-- **As regras não validam o formato do que é gravado.** Elas decidem quem entra, não o que pode ser escrito. As travas de valor — estoque não negativo, não receber acima do total da ordem — rodam no navegador. Protegem contra erro de operação, não contra alguém já liberado gravando por fora.
-- **As operações não são transações.** Nove delas leem e depois gravam. Dois dispositivos vendendo a última unidade ao mesmo tempo passam os dois. Os números de ordem e de venda vêm de `max + 1` e podem colidir.
-- **O papel (`role`) é decorativo.** Aparece na tela e não decide nada: qualquer conta liberada pode tudo. Não dê acesso a um funcionário antes de resolver isso.
-- Sem CSP, sem backup automático do Firestore, sem registro de quem alterou o quê.
+- **Uma conta liberada pode gravar um documento válido que viola uma soma.** Um lançamento de R$ 50.000 numa ordem de R$ 99 é bem formado: valor positivo, forma de pagamento válida, tipos certos. A regra o aceita, porque recusá-lo exigiria somar os outros lançamentos daquela ordem, e regra valida um documento por vez. Esse invariante segue garantido pelo aplicativo, dentro das transações — o que protege contra erro, não contra intenção. Fechar o vão exige Cloud Functions, que exigem o plano Blaze.
+- **Backup automático do Firestore** só no plano pago. A rotina é o export JSON do painel; ver abaixo.
+- **A autoria está guardada e nenhuma tela mostra.** Exibir o nome exigiria afrouxar a leitura de `users/{uid}`, que hoje permite ler só o próprio documento.
+
+## Backup e restauração
+
+O painel exporta e importa JSON em **Configurações → Dados**. O arquivo traz as seis coleções e as configurações da empresa; o formato é versionado em `BACKUP_VERSION` e a importação recusa arquivo de versão mais nova.
+
+**Rotina:** exportar uma vez por semana e guardar o arquivo fora da máquina. A importação substitui, não mistura.
+
+### Ensaiar a restauração
+
+Gerar arquivo não é estratégia de recuperação: **backup nunca restaurado é promessa.** No dia do problema você vai estar sob pressão e precisa saber se a volta leva vinte minutos ou um dia. Repetir o ensaio a cada mudança de `BACKUP_VERSION`.
+
+Comece pelo ensaio local, contra o emulador — ele leva um minuto e falha na hora se o arquivo não voltar:
+
+```powershell
+$env:ENSAIO_BACKUP="C:/caminho/painel-jnunes-tech-2026-12-11.json"
+npm run ensaio
+```
+
+O caminho vem por variável porque `npm run ensaio -- arquivo` o anexaria depois das aspas do `emulators:exec`, que o recusaria antes de chegar ao script. O arquivo nunca sai da máquina e o destino é sempre o emulador.
+
+O ensaio confere o que não depende da nuvem: que o painel aceita o arquivo, que a importação passa pelas regras, que nada se perde no caminho — contagem por coleção, histórico de estoque, histórico de status, dados da empresa — e que o contador e as reservas de unicidade se reconstroem a partir do que entrou. Ele imprime o tempo da importação, que é o número da tabela abaixo.
+
+Se ele passar, faça o ensaio na nuvem: só ele prova a volta com as regras publicadas e os índices de lá.
+
+1. Exportar a base real.
+2. Criar um projeto Firebase separado, de teste, com Authentication e Firestore. Criar `users/{uid}` à mão para a sua conta.
+3. Apontar um `.env` local para esse projeto e importar o arquivo pelo painel.
+4. Conferir um a um: clientes, produtos **com estoque e histórico de movimentação**, ordens **com histórico de status**, vendas, lançamentos de caixa e os dados da empresa.
+5. Cadastrar um cliente e abrir uma ordem, para ver o contador e as reservas de unicidade se reconstruírem a partir da base importada.
+6. Anotar abaixo quanto levou e o que precisou ser refeito à mão.
+
+**Último ensaio:** _nunca executado._
+
+| | |
+|---|---|
+| Data | — |
+| Tempo até o painel utilizável | — |
+| Refeito à mão | — |
+
+O passo 5 existe porque o arquivo **não** carrega o contador nem as reservas: eles são reconstruídos a partir dos dados importados, no primeiro cadastro depois da troca. A importação esvazia `uniques` e a marca de migração justamente para isso — sem esse esvaziamento, reservas antigas prenderiam valores que ficaram livres e a unicidade sairia do ar em silêncio.
 
 ## Testes
 
-**Não há runner de testes configurado neste repositório** (`npm test` não existe). As verificações feitas durante o desenvolvimento foram executadas por arquivos descartáveis, empacotados com rolldown e rodados no Node — eles não estão versionados. Antes de evoluir o sistema, vale trazer essas verificações para dentro do projeto, começando pelas regras do Firestore com `@firebase/rules-unit-testing`: hoje elas são a única barreira real e não têm nenhum teste.
+`npm test` sobe o emulador do Firestore e do Authentication e roda a suíte inteira no Node.
+
+```bash
+npm test
+```
+
+São 206 verificações: regras (acesso, formato, papéis, autoria), transações e concorrência de verdade contra o emulador, e a camada de serviços ligada à implementação Firestore de produção — não ao adaptador local, onde todo teste de concorrência passa porque a transação executa na hora.
+
+Precisa de **Java 17 ou mais novo** para o emulador. O `firebase-tools` está preso na série 13 porque a 15 exige Java 21.
+
+No Windows o emulador sobrevive ao encerramento e segura a porta 8080; `pretest` libera antes de cada execução, e só mata processo cuja linha de comando cita o emulador.
+
+Para rodar o painel contra o emulador em vez do projeto real, `VITE_FIREBASE_EMULATOR=1` no `.env`.
+
+### Mexer no `firestore.rules`
+
+Escrever o teste antes da regra. Regra publicada errada ou tranca o painel ou deixa passar sem avisar, e nos dois casos você só descobre em produção.
+
+As regras são publicadas à parte do site:
+
+```bash
+npx firebase deploy --only firestore:rules --project jnunes-tech
+```
+
+**A ordem importa quando a regra passa a exigir algo novo do painel:** primeiro o deploy do site, depois o das regras. Ao contrário, o painel antigo grava sem o campo novo e toda gravação falha.
 
 ## Publicar na Vercel
 
@@ -185,7 +252,21 @@ O [`vercel.json`](vercel.json) já define:
 
 - `rewrites` do `/admin` para a raiz, para o roteador do painel funcionar em recarregamento direto. O destino é `/` e não `/index.html` de propósito: com `cleanUrls`, `/index.html` responde 308 e o rewrite falharia.
 - Cache imutável de um ano para `/assets` (nomes com hash).
-- Cabeçalhos de segurança.
+- Cabeçalhos de segurança, incluindo a CSP.
+
+### Conferir a CSP numa prévia antes de ir para produção
+
+CSP apertada demais **passa no desenvolvimento e quebra em produção**: o Vite serve de outra origem e com outra política. As origens liberadas saíram do que o pacote construído realmente carrega — `firestore.googleapis.com`, `identitytoolkit.googleapis.com` e `securetoken.googleapis.com` para o Firebase, `viacep.com.br` para o endereço do cliente, `va.vercel-scripts.com` para o Speed Insights. Nada de `'unsafe-eval'`: as duas aparições de `eval` no pacote do Firebase são o nome de um método interno, não a função global.
+
+Em cada publicação de prévia, com o console do navegador aberto, confira que não há violação de CSP em:
+
+1. Carregar a home — fontes, ícones e o escudo 3D.
+2. Entrar no painel pelo `/admin/login`.
+3. Abrir uma lista que consulta o Firestore.
+4. Cadastrar um cliente digitando o CEP (chama o ViaCEP).
+5. Imprimir uma ordem de serviço e um comprovante de venda.
+
+Violação aparece como `Refused to connect to … because it violates the following Content Security Policy directive`. O ajuste é a diretiva correspondente no [`vercel.json`](vercel.json).
 
 O `public/404.html` é servido automaticamente nos caminhos que não existem. Ele tem o CSS embutido porque o arquivo do Tailwind tem hash no nome e muda a cada publicação — uma página fora do build não teria como apontar para ele.
 

@@ -292,6 +292,25 @@ export async function prepararReservas(tipo) {
   return migrar(tipo);
 }
 
+/**
+ * Esquece as reservas e a marca de migração.
+ *
+ * Trocar a base inteira — importar backup, voltar à demonstração, esvaziar — não
+ * tocava nas reservas. As antigas passavam a bloquear valores que ficaram
+ * livres, e a marca continuava dizendo que a migração já rodou: a unicidade
+ * saía do ar em silêncio, porque o cadastro só confere o que está em `uniques`.
+ *
+ * Esvaziadas, o próximo cadastro reconstrói a partir do que ficou na base.
+ *
+ * O contador de `meta` fica como está, de propósito: ele é marca d'água, e
+ * manter o número alto depois de uma restauração só abre um vão na numeração —
+ * baixá-lo repetiria números que já saíram impressos.
+ */
+export async function reiniciarReservas() {
+  await uniquesRepo.replaceAll([]);
+  await metaRepo.remove(MARCA);
+}
+
 /* ------------------------------ varredura --------------------------------- */
 
 /**

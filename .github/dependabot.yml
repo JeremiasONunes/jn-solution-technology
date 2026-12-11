@@ -1,0 +1,29 @@
+# Atualização de dependências, para a conferência não depender de alguém lembrar.
+#
+# O repositório tem 25 vulnerabilidades hoje e nenhuma chega ao navegador:
+# `npm why @grpc/grpc-js` resolve toda instância em `firebase-tools`, que é
+# dependência de desenvolvimento, e nenhum pacote do `dist` contém a biblioteca
+# — as duas aparições de "grpc" lá são o nome da opção `grpcFlowControlWindow`.
+#
+# Essa conferência vale para hoje. É por isso que o Dependabot existe: a cada
+# atualização ela precisa ser refeita, e ninguém vai lembrar.
+version: 2
+updates:
+  - package-ecosystem: npm
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday
+    open-pull-requests-limit: 5
+    # Um PR por grupo em vez de um por pacote: dez PRs por semana ninguém revisa,
+    # e atualização de desenvolvimento não precisa de atenção separada.
+    groups:
+      producao:
+        applies-to: version-updates
+        dependency-type: production
+      desenvolvimento:
+        applies-to: version-updates
+        dependency-type: development
+    commit-message:
+      prefix: "chore(deps)"
+      prefix-development: "chore(deps-dev)"
