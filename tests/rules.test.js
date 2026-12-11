@@ -6,6 +6,7 @@ import {
   initializeTestEnvironment,
 } from "@firebase/rules-unit-testing";
 import { collection, deleteDoc, doc, getDoc, getDocs, setDoc, updateDoc } from "firebase/firestore";
+import { documentos } from "./documentos.mjs";
 
 /**
  * Regras do Firestore, contra o emulador.
@@ -91,12 +92,16 @@ describe("quem não tem acesso", () => {
 });
 
 describe("quem tem acesso", () => {
+  /* O documento tem de ser válido: desde a etapa 3 a regra cobra formato, e
+     escrever `{ x: 1 }` passaria a ser negado pelo formato, não pelo acesso —
+     o teste continuaria verde pelo motivo errado. O formato em si é a suíte
+     `validacao.test.js` que verifica. */
   test("lê e escreve as sete coleções da lista", async () => {
     const db = env.authenticatedContext(DONO).firestore();
 
     for (const nome of liberadas) {
       await assertSucceeds(getDoc(doc(db, nome, "cliente-semeado")));
-      await assertSucceeds(setDoc(doc(db, nome, "escrito-pelo-teste"), { x: 1 }));
+      await assertSucceeds(setDoc(doc(db, nome, "escrito-pelo-teste"), documentos[nome]));
     }
   });
 

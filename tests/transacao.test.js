@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { after, before, beforeEach, describe, test } from "node:test";
 import { createRepository, withTransaction } from "../src/admin/services/repository";
-import { conectarAoEmulador, desconectar, inteiro, limparColecao, semear } from "./emulador.mjs";
+import { conectarAoEmulador, desconectar, inteiro, limparColecao, semear, texto } from "./emulador.mjs";
 
 /* A primitiva da etapa 2.1 do plano de segurança. Dois conjuntos de testes,
    com papéis diferentes:
@@ -83,7 +83,7 @@ describe("transação no emulador, com concorrência de verdade", () => {
     });
 
   test("duas baixas em paralelo sobre saldo 1: uma passa, a outra recusa, saldo fica 0", async () => {
-    await semear("products/p1", { stock: inteiro(1) });
+    await semear("products/p1", { stock: inteiro(1), name: texto("Mouse") });
 
     const [a, b] = await Promise.allSettled([baixarUma("p1"), baixarUma("p1")]);
     const vitorias = [a, b].filter((r) => r.status === "fulfilled");
@@ -96,7 +96,7 @@ describe("transação no emulador, com concorrência de verdade", () => {
   });
 
   test("cinco baixas em paralelo sobre saldo 3: três passam, saldo fica 0, nunca negativo", async () => {
-    await semear("products/p2", { stock: inteiro(3) });
+    await semear("products/p2", { stock: inteiro(3), name: texto("Mouse") });
 
     const r = await Promise.allSettled(Array.from({ length: 5 }, () => baixarUma("p2")));
     assert.equal(r.filter((x) => x.status === "fulfilled").length, 3, "número de baixas não bateu com o saldo");
@@ -107,7 +107,7 @@ describe("transação no emulador, com concorrência de verdade", () => {
   });
 
   test("a restrição de ler antes de escrever vale igual no Firestore", async () => {
-    await semear("products/p3", { stock: inteiro(1) });
+    await semear("products/p3", { stock: inteiro(1), name: texto("Mouse") });
     await assert.rejects(
       () => db.withTransaction(async (tx) => {
         tx.update("products", "p3", { stock: 0 });

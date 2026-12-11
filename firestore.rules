@@ -14,9 +14,10 @@ rules_version = '2';
  * você, pelo console do Firebase. Conta sem esse documento enxerga uma base
  * vazia e não grava nada.
  *
- * O que estas regras NÃO conseguem fazer: conferir que a soma dos lançamentos
- * de caixa de uma ordem não passa do total dela, nem que uma venda não deixa o
- * estoque negativo. Isso exige ler outros documentos e somar, o que a linguagem
+ * O que estas regras NÃO conseguem fazer: somar documentos. Conferir que a
+ * soma dos lançamentos de caixa de uma ordem não passa do total dela, que uma
+ * venda não deixa o estoque negativo, ou que o desconto não passa do subtotal
+ * dos itens — somar uma lista também é iterar, e a linguagem não itera. Isso exige ler outros documentos e somar, o que a linguagem
  * de regras não faz. Essas travas seguem no aplicativo, protegendo contra erro
  * de operação — não contra alguém mal-intencionado já liberado. Fechar esse
  * vão exige Cloud Functions, e Cloud Functions exigem o plano Blaze.
@@ -66,12 +67,165 @@ service cloud.firestore {
       allow update: if false;
     }
 
+    /* ---------------------- formato do que é gravado -----------------------
+
+       Até aqui as regras diziam quem entra e nada sobre o que pode ser escrito:
+       uma conta liberada gravava, pelo console do navegador, produto com
+       estoque negativo ou venda com status inventado.
+
+       Em `update`, `request.resource.data` é o documento inteiro depois da
+       mudança, e não o trecho enviado — então uma função serve para criar e
+       para editar.
+
+       `get(campo, padrão)` em vez de `d.campo` de propósito: campo ausente em
+       regra dá erro de avaliação, que nega. Com o padrão, campo que o painel
+       nem sempre grava passa, e o que é obrigatório é cobrado por `hasAll`.
+
+       Texto aceita `null` porque o painel grava `null` onde o vínculo não
+       existe (`clientId`, `orderId`, `saleId`). Recusar `null` travaria toda
+       venda de balcão sem cliente.
+
+       `hasAll` lista só o que o registro não existe sem. Cobrar campo que é
+       apenas de exibição — `sku`, `minStock`, `costPrice` — travaria na
+       primeira edição qualquer documento gravado antes de o campo existir, e
+       não protegeria nada: o que corrompe dinheiro e estoque é faixa e tipo,
+       que valem para todo campo presente.
+
+       shortcut: sem `hasOnly`, campo a mais passa. Os três cadastros gravam
+       `...values` do formulário, então a lista fixa travaria o painel no
+       próximo campo que alguém acrescentar — e campo extra não corrompe
+       dinheiro nem estoque, que é o que tipo e faixa já cobram. Vale fechar
+       quando os formulários deixarem de espalhar valores.                   */
+
+    function texto(d, c) { return d.get(c, '') == null || d.get(c, '') is string; }
+    function cheio(d, c) { return d.get(c, '') is string && d.get(c, '').trim().size() > 0; }
+    function naoNegativo(d, c) { return d.get(c, 0) is number && d.get(c, 0) >= 0; }
+    function positivo(d, c) { return d.get(c, 0) is number && d.get(c, 0) > 0; }
+    function contagem(d, c) { return d.get(c, 0) is int && d.get(c, 0) >= 0; }
+    function umDe(d, c, valores) { return d.get(c, '') in valores; }
+    function umDeOu(d, c, padrao, valores) { return d.get(c, padrao) in valores; }
+    function lista(d, c) { return d.get(c, []) is list; }
+    function diaISO(d, c) { return d.get(c, '') is string && d.get(c, '').matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$'); }
+
+    function formasDePagamento() {
+      return ['dinheiro', 'pix', 'debito', 'credito', 'transferencia', 'boleto'];
+    }
+
+    function clienteOk(d) {
+      return d.keys().hasAll(['name'])
+        && cheio(d, 'name')
+        && umDeOu(d, 'type', 'pf', ['pf', 'pj'])
+        && umDeOu(d, 'status', 'ativo', ['ativo', 'inativo'])
+        && texto(d, 'cpf') && texto(d, 'phone') && texto(d, 'whatsapp') && texto(d, 'email')
+        && texto(d, 'cep') && texto(d, 'state') && texto(d, 'city') && texto(d, 'district')
+        && texto(d, 'street') && texto(d, 'number') && texto(d, 'complement')
+        && texto(d, 'company') && texto(d, 'notes') && texto(d, 'birthDate')
+        && texto(d, 'createdAt') && texto(d, 'updatedAt');
+    }
+
+    /* `stock` é contagem e não número: meio SSD em estoque não existe, e saldo
+       fracionado faria a baixa da venda nunca fechar em zero. */
+    function produtoOk(d) {
+      return d.keys().hasAll(['name', 'stock'])
+        && cheio(d, 'name')
+        && contagem(d, 'stock') && contagem(d, 'minStock')
+        && naoNegativo(d, 'costPrice') && naoNegativo(d, 'salePrice')
+        && umDeOu(d, 'status', 'ativo', ['ativo', 'inativo'])
+        && lista(d, 'stockLog')
+        && texto(d, 'sku') && texto(d, 'category') && texto(d, 'brand') && texto(d, 'model')
+        && texto(d, 'description') && texto(d, 'createdAt') && texto(d, 'updatedAt');
+    }
+
+    function servicoOk(d) {
+      return d.keys().hasAll(['name', 'price'])
+        && cheio(d, 'name')
+        && naoNegativo(d, 'price')
+        && umDeOu(d, 'billing', 'fixo', ['fixo', 'hora', 'orcamento'])
+        && umDeOu(d, 'status', 'ativo', ['ativo', 'inativo'])
+        && texto(d, 'category') && texto(d, 'description') && texto(d, 'estimatedTime')
+        && texto(d, 'createdAt') && texto(d, 'updatedAt');
+    }
+
+    /* `paidAmount` e `stockWithdrawnAt` nasceram na etapa 2 e não existem nas
+       ordens anteriores: entram com padrão, senão editar ordem antiga passaria
+       a ser negado. */
+    function ordemOk(d) {
+      return d.keys().hasAll(['number', 'clientId', 'status'])
+        && contagem(d, 'number') && positivo(d, 'number')
+        && cheio(d, 'clientId')
+        && umDe(d, 'status', ['aberta', 'avaliacao', 'aprovacao', 'aprovada', 'execucao',
+                              'peca', 'concluida', 'entregue', 'cancelada'])
+        && umDeOu(d, 'attendanceType', 'balcao', ['balcao', 'domicilio', 'remoto', 'empresa'])
+        && naoNegativo(d, 'discount') && naoNegativo(d, 'paidAmount')
+        && lista(d, 'services') && lista(d, 'products') && lista(d, 'history')
+        && d.get('equipment', {}) is map
+        && d.get('stockWithdrawn', false) is bool
+        && texto(d, 'openedAt') && texto(d, 'reportedProblem') && texto(d, 'diagnosis')
+        && texto(d, 'solution') && texto(d, 'notes') && texto(d, 'stockWithdrawnAt')
+        && texto(d, 'createdAt') && texto(d, 'updatedAt');
+    }
+
+    /* Venda sem item é entrada de dinheiro sem mercadoria saindo: o estoque e o
+       caixa deixariam de contar a mesma história. */
+    function vendaOk(d) {
+      return d.keys().hasAll(['number', 'date', 'method', 'items', 'status'])
+        && contagem(d, 'number') && positivo(d, 'number')
+        && diaISO(d, 'date')
+        && umDe(d, 'method', formasDePagamento())
+        && naoNegativo(d, 'discount')
+        && lista(d, 'items') && d.items.size() > 0
+        && umDe(d, 'status', ['concluida', 'cancelada'])
+        && texto(d, 'clientId') && texto(d, 'notes')
+        && texto(d, 'cancelledAt') && texto(d, 'cancelReason')
+        && texto(d, 'createdAt') && texto(d, 'updatedAt');
+    }
+
+    function lancamentoOk(d) {
+      return d.keys().hasAll(['type', 'date', 'amount', 'method', 'category'])
+        && umDe(d, 'type', ['entrada', 'saida'])
+        && diaISO(d, 'date')
+        && positivo(d, 'amount')
+        && umDe(d, 'method', formasDePagamento())
+        && cheio(d, 'category')
+        && texto(d, 'description') && texto(d, 'notes')
+        && texto(d, 'orderId') && texto(d, 'productId') && texto(d, 'saleId')
+        && texto(d, 'createdAt') && texto(d, 'updatedAt');
+    }
+
+    function formatoOk(colecao, d) {
+      return colecao == 'clients' ? clienteOk(d)
+        : colecao == 'products' ? produtoOk(d)
+        : colecao == 'services' ? servicoOk(d)
+        : colecao == 'orders' ? ordemOk(d)
+        : colecao == 'sales' ? vendaOk(d)
+        : colecao == 'cash' ? lancamentoOk(d)
+        : true;
+    }
+
+    /* Número e data de abertura são a identidade do registro. O documento que o
+       cliente assina cita o número, e mudá-lo depois faz duas ordens diferentes
+       responderem pela mesma folha. */
+    function identidadePreservada(colecao) {
+      return !(colecao in ['orders', 'sales'])
+        || (request.resource.data.get('number', 0) == resource.data.get('number', 0)
+          && request.resource.data.get('createdAt', '') == resource.data.get('createdAt', '')
+          && request.resource.data.get('openedAt', '') == resource.data.get('openedAt', ''));
+    }
+
     /* Dados do painel. A lista é fechada: uma coleção nova fica inacessível
        até ser citada aqui, o que é o lado certo para errar. `uniques` não entra
        aqui: a regra acima é a dela, e esta liberaria o que aquela fecha. */
-    match /{colecao}/{documento} {
-      allow read, write: if liberado()
+    function doPainel(colecao) {
+      return liberado()
         && colecao in ['clients', 'products', 'services', 'orders', 'sales', 'cash', 'meta'];
+    }
+
+    match /{colecao}/{documento} {
+      allow read, delete: if doPainel(colecao);
+      allow create: if doPainel(colecao) && formatoOk(colecao, request.resource.data);
+      allow update: if doPainel(colecao)
+        && formatoOk(colecao, request.resource.data)
+        && identidadePreservada(colecao);
     }
   }
 }

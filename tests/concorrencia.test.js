@@ -98,7 +98,7 @@ describe("as operações de dinheiro e estoque, em paralelo no emulador", () => 
 
   test("duas baixas da mesma ordem em paralelo tiram o estoque uma só vez", async () => {
     await semear("products/p3", { stock: inteiro(5), name: texto("Peça"), status: texto("ativo") });
-    await semear("orders/o1", { number: inteiro(1), stockWithdrawn: { booleanValue: false } });
+    await semear("orders/o1", { number: inteiro(1), stockWithdrawn: { booleanValue: false }, clientId: texto("cli-1"), status: texto("aberta") });
     /* A ordem precisa dos produtos como lista; o emulador aceita o formato só
        por REST, então a lista entra pelo repositório, que já está liberado. */
     await db.ordersRepo.update("o1", { products: [{ productId: "p3", name: "Peça", qty: 2, price: 10 }] });
@@ -116,7 +116,7 @@ describe("as operações de dinheiro e estoque, em paralelo no emulador", () => 
   });
 
   test("dois recebimentos em paralelo não passam do total da ordem", async () => {
-    await semear("orders/o2", { number: inteiro(1), paidAmount: inteiro(0) });
+    await semear("orders/o2", { number: inteiro(1), paidAmount: inteiro(0), clientId: texto("cli-1"), status: texto("aberta") });
     await db.ordersRepo.update("o2", { services: [{ price: 100, qty: 1 }], products: [], discount: 0 });
 
     const r = await Promise.allSettled([
@@ -132,7 +132,7 @@ describe("as operações de dinheiro e estoque, em paralelo no emulador", () => 
   });
 
   test("quatro recebimentos de 30 em paralelo numa ordem de 100: três passam, recebido fica 90", async () => {
-    await semear("orders/o3", { number: inteiro(2), paidAmount: inteiro(0) });
+    await semear("orders/o3", { number: inteiro(2), paidAmount: inteiro(0), clientId: texto("cli-1"), status: texto("aberta") });
     await db.ordersRepo.update("o3", { services: [{ price: 100, qty: 1 }], products: [], discount: 0 });
 
     const r = await Promise.allSettled(Array.from({ length: 4 }, () => caixa.createEntry(recebimento("o3", 30))));
