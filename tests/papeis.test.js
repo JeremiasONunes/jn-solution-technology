@@ -2,7 +2,7 @@ import { readFileSync } from "node:fs";
 import { after, before, beforeEach, describe, test } from "node:test";
 import { assertFails, assertSucceeds, initializeTestEnvironment } from "@firebase/rules-unit-testing";
 import { deleteDoc, doc, getDoc, setDoc, updateDoc } from "firebase/firestore";
-import { AGORA, documentos } from "./documentos.mjs";
+import { AGORA, comoDe, documentos } from "./documentos.mjs";
 
 /**
  * Papéis, nas regras do Firestore.
@@ -72,37 +72,45 @@ const novo = () => `n-${(n += 1)}`;
 describe("operador faz o trabalho do dia", () => {
   test("cadastra e edita cliente, produto e serviço", async () => {
     for (const colecao of ["clients", "products", "services"]) {
-      await assertSucceeds(setDoc(doc(operador, colecao, novo()), documentos[colecao]));
+      await assertSucceeds(setDoc(doc(operador, colecao, novo()), comoDe(colecao, OPERADOR)));
       await assertSucceeds(
         updateDoc(doc(operador, colecao, colecao === "clients" ? "c1" : colecao === "products" ? "p1" : "s1"), {
           name: "Editado pelo operador",
           updatedAt: AGORA,
+          updatedBy: OPERADOR,
         }),
       );
     }
   });
 
   test("abre ordem de serviço", async () => {
-    await assertSucceeds(setDoc(doc(operador, "orders", novo()), documentos.orders));
+    await assertSucceeds(setDoc(doc(operador, "orders", novo()), comoDe("orders", OPERADOR)));
   });
 
   test("muda o status da ordem e dá baixa no estoque", async () => {
     await assertSucceeds(
       updateDoc(doc(operador, "orders", "o1"), {
         status: "execucao",
-        history: [...documentos.orders.history, { at: AGORA, status: "execucao", note: "Iniciado." }],
+        history: [...documentos.orders.history, { at: AGORA, status: "execucao", note: "Iniciado.", by: OPERADOR }],
         updatedAt: AGORA,
+        updatedBy: OPERADOR,
       }),
     );
-    await assertSucceeds(updateDoc(doc(operador, "orders", "o1"), { stockWithdrawn: true, stockWithdrawnAt: AGORA }));
-    await assertSucceeds(updateDoc(doc(operador, "products", "p1"), { stock: 13, updatedAt: AGORA }));
+    await assertSucceeds(
+      updateDoc(doc(operador, "orders", "o1"), { stockWithdrawn: true, stockWithdrawnAt: AGORA, updatedBy: OPERADOR }),
+    );
+    await assertSucceeds(
+      updateDoc(doc(operador, "products", "p1"), { stock: 13, updatedAt: AGORA, updatedBy: OPERADOR }),
+    );
   });
 
   test("vende no PDV: venda, baixa de estoque, número e a entrada do caixa", async () => {
-    await assertSucceeds(setDoc(doc(operador, "sales", novo()), documentos.sales));
-    await assertSucceeds(updateDoc(doc(operador, "products", "p1"), { stock: 13, updatedAt: AGORA }));
+    await assertSucceeds(setDoc(doc(operador, "sales", novo()), comoDe("sales", OPERADOR)));
+    await assertSucceeds(
+      updateDoc(doc(operador, "products", "p1"), { stock: 13, updatedAt: AGORA, updatedBy: OPERADOR }),
+    );
     await assertSucceeds(setDoc(doc(operador, "meta", "counters"), { orderNumber: 1, saleNumber: 2 }));
-    await assertSucceeds(setDoc(doc(operador, "cash", novo()), documentos.cash));
+    await assertSucceeds(setDoc(doc(operador, "cash", novo()), comoDe("cash", OPERADOR)));
   });
 
   test("reserva valor único, e solta ao trocar o CPF de um cadastro", async () => {
@@ -128,11 +136,13 @@ describe("o que apaga histórico fica com o dono", () => {
     await assertFails(
       updateDoc(doc(operador, "sales", "v1"), {
         status: "cancelada", cancelledAt: AGORA, cancelReason: "Desistiu.", updatedAt: AGORA,
+        updatedBy: OPERADOR,
       }),
     );
     await assertSucceeds(
       updateDoc(doc(dono, "sales", "v1"), {
         status: "cancelada", cancelledAt: AGORA, cancelReason: "Desistiu.", updatedAt: AGORA,
+        updatedBy: ADMIN,
       }),
     );
   });
@@ -149,22 +159,22 @@ describe("dinheiro à mão fica com o dono", () => {
   const aMao = { ...documentos.cash, category: "Serviço prestado", saleId: null, orderId: "o1" };
 
   test("operador não lança recebimento de ordem à mão", async () => {
-    await assertFails(setDoc(doc(operador, "cash", novo()), aMao));
-    await assertSucceeds(setDoc(doc(dono, "cash", novo()), aMao));
+    await assertFails(setDoc(doc(operador, "cash", novo()), { ...aMao, createdBy: OPERADOR }));
+    await assertSucceeds(setDoc(doc(dono, "cash", novo()), { ...aMao, createdBy: ADMIN }));
   });
 
   test("operador não lança despesa", async () => {
     const despesa = { ...aMao, type: "saida", category: "Peças e componentes", orderId: null };
-    await assertFails(setDoc(doc(operador, "cash", novo()), despesa));
-    await assertSucceeds(setDoc(doc(dono, "cash", novo()), despesa));
+    await assertFails(setDoc(doc(operador, "cash", novo()), { ...despesa, createdBy: OPERADOR }));
+    await assertSucceeds(setDoc(doc(dono, "cash", novo()), { ...despesa, createdBy: ADMIN }));
   });
 
   test("operador não edita lançamento nenhum, nem o do PDV", async () => {
-    await assertFails(updateDoc(doc(operador, "cash", "x1"), { amount: 1, updatedAt: AGORA }));
+    await assertFails(updateDoc(doc(operador, "cash", "x1"), { amount: 1, updatedAt: AGORA, updatedBy: OPERADOR }));
   });
 
   test("operador não cria entrada de venda sem venda atrelada", async () => {
-    await assertFails(setDoc(doc(operador, "cash", novo()), { ...documentos.cash, saleId: null }));
+    await assertFails(setDoc(doc(operador, "cash", novo()), { ...comoDe("cash", OPERADOR), saleId: null }));
   });
 });
 
@@ -199,7 +209,11 @@ describe("ninguém muda o próprio papel", () => {
 describe("documento de acesso sem papel continua podendo tudo", () => {
   test("exclui, lança no caixa e grava as configurações", async () => {
     await assertSucceeds(deleteDoc(doc(semPapel, "clients", "c1")));
-    await assertSucceeds(setDoc(doc(semPapel, "cash", novo()), { ...documentos.cash, category: "Serviço prestado", saleId: null }));
+    await assertSucceeds(
+      setDoc(doc(semPapel, "cash", novo()), {
+        ...comoDe("cash", SEM_PAPEL), category: "Serviço prestado", saleId: null,
+      }),
+    );
     await assertSucceeds(setDoc(doc(semPapel, "meta", "settings"), { company: { name: "Outra" } }));
   });
 });

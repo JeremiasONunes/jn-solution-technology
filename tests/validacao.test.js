@@ -2,7 +2,7 @@ import { readFileSync } from "node:fs";
 import { after, before, beforeEach, describe, test } from "node:test";
 import { assertFails, assertSucceeds, initializeTestEnvironment } from "@firebase/rules-unit-testing";
 import { doc, setDoc, updateDoc } from "firebase/firestore";
-import { AGORA, documentos } from "./documentos.mjs";
+import { AGORA, comoDe } from "./documentos.mjs";
 
 /**
  * Validação de formato nas regras do Firestore.
@@ -54,7 +54,7 @@ const novo = () => `t-${(n += 1)}`;
  */
 const colecoes = {
   clients: {
-    valido: documentos.clients,
+    valido: comoDe("clients", DONO),
     invalidos: {
       "sem name": (v) => ({ ...v, name: undefined }),
       "name vazio": (v) => ({ ...v, name: "   " }),
@@ -67,7 +67,7 @@ const colecoes = {
   },
 
   products: {
-    valido: documentos.products,
+    valido: comoDe("products", DONO),
     invalidos: {
       "sem name": (v) => ({ ...v, name: undefined }),
       "sem stock": (v) => ({ ...v, stock: undefined }),
@@ -83,7 +83,7 @@ const colecoes = {
   },
 
   services: {
-    valido: documentos.services,
+    valido: comoDe("services", DONO),
     invalidos: {
       "sem name": (v) => ({ ...v, name: undefined }),
       "sem price": (v) => ({ ...v, price: undefined }),
@@ -95,7 +95,7 @@ const colecoes = {
   },
 
   orders: {
-    valido: documentos.orders,
+    valido: comoDe("orders", DONO),
     invalidos: {
       "sem number": (v) => ({ ...v, number: undefined }),
       "number zero": (v) => ({ ...v, number: 0 }),
@@ -114,7 +114,7 @@ const colecoes = {
   },
 
   sales: {
-    valido: documentos.sales,
+    valido: comoDe("sales", DONO),
     invalidos: {
       "sem number": (v) => ({ ...v, number: undefined }),
       "number zero": (v) => ({ ...v, number: 0 }),
@@ -129,7 +129,7 @@ const colecoes = {
   },
 
   cash: {
-    valido: documentos.cash,
+    valido: comoDe("cash", DONO),
     invalidos: {
       "sem type": (v) => ({ ...v, type: undefined }),
       "type fora do conjunto": (v) => ({ ...v, type: "previsto" }),
@@ -180,28 +180,29 @@ describe("o que não muda depois de criado", () => {
   });
 
   test("number de ordem existente não pode ser alterado", async () => {
-    await assertFails(updateDoc(doc(db, "orders", "os-fixa"), { number: 99 }));
+    await assertFails(updateDoc(doc(db, "orders", "os-fixa"), { number: 99, updatedBy: DONO }));
   });
 
   test("createdAt e openedAt de ordem existente não podem ser alterados", async () => {
-    await assertFails(updateDoc(doc(db, "orders", "os-fixa"), { createdAt: "2020-01-01T00:00:00.000Z" }));
-    await assertFails(updateDoc(doc(db, "orders", "os-fixa"), { openedAt: "2020-01-01T00:00:00.000Z" }));
+    await assertFails(updateDoc(doc(db, "orders", "os-fixa"), { createdAt: "2020-01-01T00:00:00.000Z", updatedBy: DONO }));
+    await assertFails(updateDoc(doc(db, "orders", "os-fixa"), { openedAt: "2020-01-01T00:00:00.000Z", updatedBy: DONO }));
   });
 
   test("number de venda existente não pode ser alterado", async () => {
-    await assertFails(updateDoc(doc(db, "sales", "vd-fixa"), { number: 99 }));
+    await assertFails(updateDoc(doc(db, "sales", "vd-fixa"), { number: 99, updatedBy: DONO }));
   });
 
   test("o que a ordem deve mudar continua mudando", async () => {
     await assertSucceeds(
       updateDoc(doc(db, "orders", "os-fixa"), {
         status: "execucao",
-        history: [...ordem.history, { at: AGORA, status: "execucao", note: "Iniciado." }],
+        history: [...ordem.history, { at: AGORA, status: "execucao", note: "Iniciado.", by: DONO }],
         updatedAt: AGORA,
+        updatedBy: DONO,
       }),
     );
-    await assertSucceeds(updateDoc(doc(db, "orders", "os-fixa"), { paidAmount: 140, updatedAt: AGORA }));
-    await assertSucceeds(updateDoc(doc(db, "orders", "os-fixa"), { stockWithdrawn: true, stockWithdrawnAt: AGORA }));
+    await assertSucceeds(updateDoc(doc(db, "orders", "os-fixa"), { paidAmount: 140, updatedAt: AGORA, updatedBy: DONO }));
+    await assertSucceeds(updateDoc(doc(db, "orders", "os-fixa"), { stockWithdrawn: true, stockWithdrawnAt: AGORA, updatedBy: DONO }));
   });
 
   test("cancelar venda continua possível", async () => {
@@ -211,6 +212,7 @@ describe("o que não muda depois de criado", () => {
         cancelledAt: AGORA,
         cancelReason: "Cliente desistiu.",
         updatedAt: AGORA,
+        updatedBy: DONO,
       }),
     );
   });
@@ -221,6 +223,6 @@ describe("o que não muda depois de criado", () => {
    marca que alguém precisar gravar. Só o acesso é cobrado. */
 describe("meta segue sem formato cobrado", () => {
   test("conta liberada grava marca nova em meta", async () => {
-    await assertSucceeds(setDoc(doc(db, "meta", "marca-inventada"), documentos.meta));
+    await assertSucceeds(setDoc(doc(db, "meta", "marca-inventada"), comoDe("meta", DONO)));
   });
 });

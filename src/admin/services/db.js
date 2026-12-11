@@ -4,7 +4,7 @@ import { seedOrders } from "../data/seedOrders";
 import { seedProducts } from "../data/seedProducts";
 import { seedSales } from "../data/seedSales";
 import { seedServices } from "../data/seedServices";
-import { firebaseEnabled } from "./firebase";
+import { firebaseEnabled, currentUid as firebaseUid } from "./firebase";
 import {
   createFirestoreDocStore,
   createFirestoreRepository,
@@ -37,6 +37,10 @@ const makeDocStore = firebaseEnabled ? createFirestoreDocStore : createDocStore;
  * o porquê de cada uma estão em `repository.js`.
  */
 export const withTransaction = firebaseEnabled ? firestoreTransaction : localTransaction;
+
+/* Quem está gravando, para a autoria das entradas de histórico que o serviço
+   monta. O dublê local não tem login, e lá a regra também não vale. */
+export const currentUid = firebaseEnabled ? firebaseUid : () => "";
 
 export const clientsRepo = makeRepo("clients");
 export const productsRepo = makeRepo("products");

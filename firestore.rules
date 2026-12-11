@@ -8,6 +8,9 @@ rules_version = '2';
  * pública, chama o banco direto. O que não estiver escrito aqui não está
  * protegido.
  *
+ * Todo registro carrega `createdBy` e `updatedBy`, e a regra cobra que sejam o
+ * uid de quem está gravando: autoria que o cliente escolhe não é autoria.
+ *
  * O `role` do documento de acesso decide o que a conta pode fazer: `operador`
  * faz o trabalho do dia, e o resto — excluir, cancelar venda, lançar dinheiro à
  * mão, mexer nas configurações — é do dono. Documento sem `role` pode tudo, de
@@ -269,6 +272,45 @@ service cloud.firestore {
         : true;
     }
 
+    /* ------------------------------- autoria -------------------------------
+
+       `history` nas ordens e `stockLog` nos produtos registravam o que mudou e
+       nunca quem mudou. Cobrar a assinatura aqui é o que diferencia autoria de
+       enfeite: sem isso, quem grava por fora escreve o uid que quiser, e a
+       autoria passa a ser a opinião de quem escreveu em vez de um fato.
+
+       `meta` e `uniques` ficam fora: são controle, não registro. O contador não
+       tem autor — é um número que a transação incrementa — e a reserva é
+       identificada pelo valor que toma, com formato fechado por `hasOnly`.
+       Cobrar autoria ali obrigaria a passar o uid por dentro do contador e a
+       alargar o formato da reserva, sem responder a nenhuma pergunta.
+
+       `createdBy` não pode mudar, e também não pode nascer numa edição:
+       registro gravado antes da autoria existir continua editável e segue sem
+       autor, que é a verdade. Inventar um autor na primeira edição diria que
+       aquela pessoa criou o registro.
+
+       O autor não ganha dono sobre o registro: quem pode excluir é o papel, não
+       a assinatura. Dois funcionários não travam o cadastro um do outro.
+
+       A autoria dentro de `history` e de `stockLog` é gravada pelo aplicativo e
+       não é cobrada aqui: validar item de lista exige iterar, e a linguagem de
+       regras não itera.                                                      */
+
+    function comAutoria(colecao) {
+      return colecao in ['clients', 'products', 'services', 'orders', 'sales', 'cash'];
+    }
+
+    function assinouACriacao(colecao, d) {
+      return !comAutoria(colecao) || d.get('createdBy', '') == request.auth.uid;
+    }
+
+    function assinouAEdicao(colecao, d) {
+      return !comAutoria(colecao)
+        || (d.get('updatedBy', '') == request.auth.uid
+          && d.get('createdBy', '') == resource.data.get('createdBy', ''));
+    }
+
     match /{colecao}/{documento} {
       allow read: if doPainel(colecao);
 
@@ -276,11 +318,13 @@ service cloud.firestore {
 
       allow create: if doPainel(colecao)
         && formatoOk(colecao, request.resource.data)
+        && assinouACriacao(colecao, request.resource.data)
         && (!operador() || criacaoDeOperador(colecao, documento, request.resource.data));
 
       allow update: if doPainel(colecao)
         && formatoOk(colecao, request.resource.data)
         && identidadePreservada(colecao)
+        && assinouAEdicao(colecao, request.resource.data)
         && (!operador() || edicaoDeOperador(colecao, documento, request.resource.data));
     }
   }

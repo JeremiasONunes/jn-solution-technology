@@ -10,6 +10,14 @@
 
 export const AGORA = "2026-12-11T12:00:00.000Z";
 
+/**
+ * O documento com a autoria de quem vai gravá-lo.
+ *
+ * `createdBy` não cabe na fixture: a regra cobra que ele seja o uid de quem
+ * escreve, e cada arquivo de teste usa uid diferente.
+ */
+export const comoDe = (colecao, uid) => ({ ...documentos[colecao], createdBy: uid, updatedBy: uid });
+
 export const documentos = {
   clients: {
     name: "Cliente de Teste", birthDate: "", cpf: "52998224725", phone: "35984197011",

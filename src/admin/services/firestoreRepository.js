@@ -9,7 +9,7 @@ import {
   updateDoc,
   writeBatch,
 } from "firebase/firestore";
-import { getDb } from "./firebase";
+import { currentUid, getDb } from "./firebase";
 
 /**
  * O mesmo contrato de `repository.js`, servido pelo Firestore.
@@ -58,10 +58,19 @@ export function createFirestoreRepository(collection) {
     }
   }
 
+  /**
+   * O autor passa a ser quem está gravando, e não o que vinha no arquivo.
+   *
+   * Importação cria o registro nesta base: manter o uid do arquivo atribuiria a
+   * escrita a uma conta que não a fez aqui — e pode nem existir neste projeto.
+   * A regra também não aceitaria, porque cobra que `createdBy` seja de quem
+   * escreve. `createdAt` continua o do arquivo: a data é do fato, não da cópia.
+   */
   async function writeRows(rows) {
+    const by = currentUid();
     for (const part of chunk(rows)) {
       const batch = writeBatch(getDb());
-      for (const row of part) batch.set(ref(row.id), stripId(row));
+      for (const row of part) batch.set(ref(row.id), { ...stripId(row), createdBy: by });
       await batch.commit();
     }
   }
@@ -106,7 +115,7 @@ export function createFirestoreRepository(collection) {
          gerado sem ida ao servidor e já é distribuído de forma a não criar
          ponto quente de escrita. */
       const created = doc(col());
-      const row = { ...stripId(data), createdAt: new Date().toISOString() };
+      const row = { ...stripId(data), createdAt: new Date().toISOString(), createdBy: currentUid() };
       await setDoc(created, row);
       return { ...row, id: created.id };
     },
@@ -117,7 +126,7 @@ export function createFirestoreRepository(collection) {
      * comportamento de campos aninhados sem ninguém pedir.
      */
     async update(id, patch) {
-      const data = { ...stripId(patch), updatedAt: new Date().toISOString() };
+      const data = { ...stripId(patch), updatedAt: new Date().toISOString(), updatedBy: currentUid() };
       try {
         await updateDoc(ref(id), data);
       } catch (error) {
@@ -206,7 +215,7 @@ export async function withTransaction(fn) {
         /* O id sai do Firestore sem ida ao servidor, então serve dentro da
            transação — e já vem distribuído, sem criar ponto quente. */
         const created = doc(collectionRef(getDb(), collection));
-        const row = { ...stripId(data), createdAt: new Date().toISOString() };
+        const row = { ...stripId(data), createdAt: new Date().toISOString(), createdBy: currentUid() };
         t.set(created, row);
         return { ...row, id: created.id };
       },
@@ -217,7 +226,11 @@ export async function withTransaction(fn) {
       },
       update(collection, id, patch) {
         escreveu = true;
-        t.update(ref(collection, id), { ...stripId(patch), updatedAt: new Date().toISOString() });
+        t.update(ref(collection, id), {
+          ...stripId(patch),
+          updatedAt: new Date().toISOString(),
+          updatedBy: currentUid(),
+        });
       },
       remove(collection, id) {
         escreveu = true;

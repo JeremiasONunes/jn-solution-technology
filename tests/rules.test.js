@@ -6,7 +6,7 @@ import {
   initializeTestEnvironment,
 } from "@firebase/rules-unit-testing";
 import { collection, deleteDoc, doc, getDoc, getDocs, setDoc, updateDoc } from "firebase/firestore";
-import { documentos } from "./documentos.mjs";
+import { comoDe } from "./documentos.mjs";
 
 /**
  * Regras do Firestore, contra o emulador.
@@ -101,7 +101,7 @@ describe("quem tem acesso", () => {
 
     for (const nome of liberadas) {
       await assertSucceeds(getDoc(doc(db, nome, "cliente-semeado")));
-      await assertSucceeds(setDoc(doc(db, nome, "escrito-pelo-teste"), documentos[nome]));
+      await assertSucceeds(setDoc(doc(db, nome, "escrito-pelo-teste"), comoDe(nome, DONO)));
     }
   });
 

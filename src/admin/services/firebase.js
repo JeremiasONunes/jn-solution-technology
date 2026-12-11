@@ -104,6 +104,17 @@ export function getDb() {
   return firestore;
 }
 
+/**
+ * Quem está gravando, para a autoria dos registros.
+ *
+ * Vazio quando não há sessão — e aí a regra nega a escrita, porque ela cobra
+ * que `createdBy` seja o uid de quem escreve. É o lado certo para errar:
+ * registro sem autor é pior que escrita recusada.
+ */
+export function currentUid() {
+  return firebaseEnabled ? (getFirebaseAuth().currentUser?.uid ?? "") : "";
+}
+
 /** A sessão já persiste entre fechamentos do navegador: é o padrão do SDK na web. */
 export function getFirebaseAuth() {
   if (auth) return auth;

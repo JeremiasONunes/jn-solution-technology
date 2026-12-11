@@ -1,5 +1,5 @@
 import { parseDecimal } from "../lib/format";
-import { ordersRepo, productsRepo, salesRepo, withTransaction } from "./db";
+import { currentUid, ordersRepo, productsRepo, salesRepo, withTransaction } from "./db";
 import { atualizarComReserva, criarComReserva, removerComReserva } from "./uniques";
 
 /**
@@ -192,7 +192,7 @@ export function stockMovement(product, { type, quantity, note = "", at = new Dat
     throw new Error(`Saída de ${amount} deixaria o estoque negativo — saldo atual: ${before}.`);
   }
 
-  const entry = { at, type, quantity: amount, before, after, note: trim(note) };
+  const entry = { at, type, quantity: amount, before, after, note: trim(note), by: currentUid() };
   return {
     patch: { stock: after, stockLog: [...(product.stockLog ?? []), entry].slice(-STOCK_LOG_LIMIT) },
     entry,

@@ -2,7 +2,7 @@ import { formatOrderNumber, parseDecimal } from "../lib/format";
 import {
   closedOrderStatuses, orderStatus, orderStatusNext, orderStatusTransitions,
 } from "../models";
-import { cashRepo, clientsRepo, ordersRepo, productsRepo, servicesRepo, withTransaction } from "./db";
+import { cashRepo, clientsRepo, currentUid, ordersRepo, productsRepo, servicesRepo, withTransaction } from "./db";
 import { prepararContador, tomarNumeroNaTransacao } from "./counters";
 import { stockMovement } from "./products";
 
@@ -123,7 +123,7 @@ export async function createOrder(values) {
       openedAt,
       status: "aberta",
       stockWithdrawn: false,
-      history: [{ at: openedAt, status: "aberta", note: "Ordem aberta." }],
+      history: [{ at: openedAt, status: "aberta", note: "Ordem aberta.", by: currentUid() }],
     });
   });
 }
@@ -204,7 +204,7 @@ export async function changeOrderStatus(id, status, note = "") {
     );
   }
 
-  const entry = { at: new Date().toISOString(), status, note: trim(note) };
+  const entry = { at: new Date().toISOString(), status, note: trim(note), by: currentUid() };
   return ordersRepo.update(id, { status, history: [...(order.history ?? []), entry] });
 }
 
