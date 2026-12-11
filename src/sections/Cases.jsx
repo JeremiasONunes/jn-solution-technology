@@ -24,7 +24,7 @@ export default function Cases({
         <ul className="mt-10 space-y-8">
           {cases.map((item, index) => (
             <Reveal as="li" key={item.id}>
-              <CaseCard item={item} reversed={index % 2 === 1} />
+              <CaseCard item={item} reversed={index % 2 === 1} as={as === "h1" ? "h2" : "h3"} />
             </Reveal>
           ))}
         </ul>

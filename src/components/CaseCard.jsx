@@ -36,7 +36,7 @@ function BrowserFrame({ url, image }) {
 }
 
 /** `reversed` alterna a imagem para a direita no desktop, dando ritmo à lista de cases. */
-export default function CaseCard({ item, reversed = false }) {
+export default function CaseCard({ item, reversed = false, as: Heading = "h3" }) {
   const { id, name, category, tags, description, highlights, url, displayUrl, image, message } = item;
 
   return (
@@ -60,9 +60,9 @@ export default function CaseCard({ item, reversed = false }) {
 
       <div>
         <p className="text-sm font-semibold text-blue-600">{category}</p>
-        <h3 id={`${id}-title`} className="mt-3 text-3xl font-bold tracking-[-0.01em] text-slate-900 sm:text-4xl">
+        <Heading id={`${id}-title`} className="mt-3 text-3xl font-bold tracking-[-0.01em] text-slate-900 sm:text-4xl">
           {name}
-        </h3>
+        </Heading>
         <ul className="mt-4 flex flex-wrap gap-2" aria-label="Tipo de projeto">
           {tags.map((tag) => (
             <li

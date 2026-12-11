@@ -63,6 +63,13 @@
     @apply bg-blue-100 text-slate-900;
   }
 
+  /* O cabeçalho é fixed e cobre os 80 px de cima: sem isto, ir para /servicos
+     #manutencao ou para #conteudo encosta o alvo no topo e a pílula o esconde.
+     Vale para todo id porque todo id pode virar alvo de âncora. */
+  [id] {
+    scroll-margin-top: 7rem;
+  }
+
   :focus-visible {
     outline: 2px solid var(--color-blue-600);
     outline-offset: 3px;

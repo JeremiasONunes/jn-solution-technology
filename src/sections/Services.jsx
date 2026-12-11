@@ -43,7 +43,7 @@ export default function Services({
                 delay={index * 100}
                 className={index === services.length - 1 ? "md:col-span-2 lg:col-span-1" : undefined}
               >
-                <ServiceCard service={service} />
+                <ServiceCard service={service} as={as === "h1" ? "h2" : "h3"} />
               </Reveal>
             ))}
           </ul>

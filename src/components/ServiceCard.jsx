@@ -4,7 +4,7 @@ import IconListItem from "./IconListItem";
 import WhatsAppLink from "./WhatsAppLink";
 
 /** Card em glassmorphism: fundo translúcido + desfoque das luzes da seção atrás dele. */
-export default function ServiceCard({ service }) {
+export default function ServiceCard({ service, as: Heading = "h3" }) {
   const { id, icon: Icon, title, description, items, cta, message } = service;
 
   return (
@@ -19,9 +19,9 @@ export default function ServiceCard({ service }) {
         <Icon className="size-6 text-blue-600" strokeWidth={1.5} aria-hidden="true" />
       </span>
 
-      <h3 id={`${id}-title`} className="mt-5 text-xl leading-snug font-bold text-slate-900">
+      <Heading id={`${id}-title`} className="mt-5 text-xl leading-snug font-bold text-slate-900">
         {title}
-      </h3>
+      </Heading>
       <p className="mt-3 leading-relaxed text-slate-600">{description}</p>
 
       <ul className="mt-5 space-y-2.5 border-t border-slate-200/80 pt-5">

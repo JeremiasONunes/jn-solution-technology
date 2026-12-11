@@ -9,6 +9,10 @@ export default function About({
   title = "Mais do que tecnologia. Parceria para evoluir.",
   description = null,
 }) {
+  // Um nível abaixo da seção, e dois para os passos dentro do cartão.
+  const Sub = as === "h1" ? "h2" : "h3";
+  const SubSub = as === "h1" ? "h3" : "h4";
+
   return (
     <section
       id="sobre"
@@ -35,7 +39,7 @@ export default function About({
             {pillars.map(({ icon: Icon, title, description }) => (
               <li key={title} className="rounded-2xl border border-slate-200/80 bg-white p-5">
                 <Icon className="size-6 text-blue-600" strokeWidth={1.75} aria-hidden="true" />
-                <h3 className="mt-4 font-bold text-slate-900">{title}</h3>
+                <Sub className="mt-4 font-bold text-slate-900">{title}</Sub>
                 <p className="mt-1.5 text-sm leading-relaxed text-slate-600">{description}</p>
               </li>
             ))}
@@ -57,9 +61,9 @@ export default function About({
 
           {/* Cartão sobreposto à base da foto */}
           <div className="relative mx-3 -mt-16 rounded-3xl border border-slate-200/80 bg-white p-6 sm:mx-6 sm:-mt-20 sm:p-7">
-            <h3 className="text-sm font-semibold text-blue-600">
+            <Sub className="text-sm font-semibold text-blue-600">
               Nosso compromisso
-            </h3>
+            </Sub>
             <p className="mt-3 font-display text-xl leading-snug font-bold text-slate-900">
               Entender cada cenário, propor caminhos viáveis e entregar soluções com clareza,
               responsabilidade e atenção aos detalhes.
@@ -78,7 +82,7 @@ export default function About({
                     {index + 1}
                   </span>
                   <div>
-                    <h4 className="font-bold text-slate-900">{title}</h4>
+                    <SubSub className="font-bold text-slate-900">{title}</SubSub>
                     <p className="mt-1 text-[15px] leading-relaxed text-slate-600">{description}</p>
                   </div>
                 </li>

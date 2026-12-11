@@ -55,10 +55,23 @@ for (const route of routes) {
   };
 
   const corpo = texto(html);
+  const corpo_html = html.split(/<body[^>]*>/)[1] ?? "";
   exigir(html.includes(`<title>${route.title}</title>`), "title ausente ou diferente do mapa de rotas");
   exigir(html.includes(`content="${route.description}"`), "meta description ausente ou diferente");
   exigir(html.includes(`<link rel="canonical" href="${absoluteUrl(route.path)}"`), "canonical ausente ou errado");
   exigir((html.match(/<h1[\s>]/g) ?? []).length === 1, "deve existir exatamente um h1");
+
+  /*
+    Nível de título não pode pular. A seção vira h1 em página própria e h2 na
+    home, e os cards dentro dela têm de acompanhar — regra espalhada por quatro
+    componentes é regra que volta a divergir. Já aconteceu: /servicos, /cases e
+    /sobre saíram com h1 seguido de h3.
+  */
+  const niveis = [...corpo_html.matchAll(/<(h[1-6])[\s>]/g)].map((m) => Number(m[1][1]));
+  const pulos = niveis
+    .map((n, i) => (i > 0 && n > niveis[i - 1] + 1 ? `h${niveis[i - 1]} para h${n}` : null))
+    .filter(Boolean);
+  exigir(pulos.length === 0, `hierarquia de títulos pula nível: ${pulos.join(", ")}`);
   exigir(html.includes("application/ld+json"), "dados estruturados ausentes");
   exigir(!html.includes("<!--jn:app-->"), "marcador jn:app não foi substituído");
   exigir(!html.includes("<!--jn:head-->"), "bloco jn:head não foi substituído");
