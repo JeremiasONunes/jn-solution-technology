@@ -22,6 +22,11 @@ const texto = (html) =>
   html
     .split(/<body[^>]*>/)[1]
     ?.replace(/<script[\s\S]*?<\/script>/g, " ")
+    // O aviso de JavaScript desligado é igual em toda página e não é conteúdo
+    // indexável: sai junto, senão a casca do painel parece ter texto. Recortar
+    // a tag, e não a frase, para a verificação não quebrar quando o aviso
+    // mudar de redação — foi o que aconteceu uma vez.
+    .replace(/<noscript[\s\S]*?<\/noscript>/g, " ")
     .replace(/<[^>]+>/g, " ")
     .replace(/\s+/g, " ")
     .trim() ?? "";
@@ -63,12 +68,13 @@ for (const route of routes) {
 // A casca do painel tem de ser o oposto: sem conteúdo e fora do índice.
 const painel = await ler(adminPrefix);
 if (painel) {
+  const antes = falhas.length;
   if (!painel.includes('content="noindex, nofollow"')) falhas.push(`${adminPrefix}: falta noindex`);
   if (/<h1[\s>]/.test(painel)) falhas.push(`${adminPrefix}: não pode ter h1 — está servindo conteúdo público`);
-  if (texto(painel).replace("Ative o JavaScript para visualizar o site da JNunes Tech Solution.", "").trim()) {
-    falhas.push(`${adminPrefix}: a casca deveria estar vazia`);
-  }
-  console.log(`[seo] ${adminPrefix.padEnd(28)} casca vazia e noindex`);
+  const sobra = texto(painel);
+  if (sobra) falhas.push(`${adminPrefix}: a casca deveria estar vazia, e tem "${sobra.slice(0, 60)}"`);
+  // Só anuncia quando passou: linha verde com falha logo abaixo esconde o erro.
+  if (falhas.length === antes) console.log(`[seo] ${adminPrefix.padEnd(28)} casca vazia e noindex`);
 }
 
 /*

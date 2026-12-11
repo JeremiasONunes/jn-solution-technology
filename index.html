@@ -6,6 +6,15 @@
     <meta name="theme-color" content="#F6F8FB" />
     <meta name="color-scheme" content="light" />
 
+    <!-- Identidade da marca. Fica fixo porque não varia por página. -->
+    <meta name="author" content="JNunes Tech" />
+    <meta name="application-name" content="JNunes Tech" />
+
+    <!-- Não vaza o caminho da página ao sair do site; a origem basta para
+         quem recebe o clique. Vale para o painel também, onde a URL carrega
+         identificador de cliente. -->
+    <meta name="referrer" content="strict-origin-when-cross-origin" />
+
     <!-- Ícones (escudo JN). O Google exige quadrado com lado múltiplo de 48px. -->
     <link rel="icon" href="/favicon.ico" sizes="48x48" />
     <link rel="icon" type="image/png" sizes="96x96" href="/favicon-96.png" />
@@ -23,15 +32,19 @@
       este comentário não chega a produção. O que está escrito aqui é o da
       home, e é o que vale em desenvolvimento, onde não há pré-renderização.
 
+      Nada de title, description, canonical, robots, Open Graph ou JSON-LD
+      fixos aqui: com mais de uma página, metadado escrito no template é
+      metadado que todas as rotas repetem. Quem manda é `src/routes.js`.
+
       O preload do escudo fica dentro do bloco de propósito. O Vite reescreve
       este caminho para o arquivo com hash durante o build, e o
       pré-renderizador recorta a linha já reescrita para reaproveitá-la nas
       rotas que mostram o escudo — fora delas, baixar a imagem é desperdício.
     -->
-    <title>JNunes Tech Solution | Suporte de TI e Desenvolvimento de Software</title>
+    <title>JNunes Tech | Consultoria de TI em Pouso Alegre</title>
     <meta
       name="description"
-      content="Manutenção de computadores, infraestrutura de TI e desenvolvimento de sites, sistemas e automações para pessoas e empresas. Fale com a JNunes Tech Solution."
+      content="A JNunes Tech oferece consultoria de TI, desenvolvimento de sistemas personalizados, automação de processos e suporte tecnológico para pequenas empresas em Pouso Alegre e região."
     />
     <link rel="canonical" href="https://jnunestech.com.br/" />
     <link
@@ -46,7 +59,7 @@
   </head>
   <body>
     <div id="root"><!--jn:app--></div>
-    <noscript>Ative o JavaScript para visualizar o site da JNunes Tech Solution.</noscript>
+    <noscript>Ative o JavaScript para visualizar o site da JNunes Tech.</noscript>
     <script type="module" src="/src/entry-client.jsx"></script>
   </body>
 </html>

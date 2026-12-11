@@ -11,6 +11,19 @@
  *
  * O painel não entra. Ele não é pré-renderizado nem indexado — só precisa que
  * `isAdminPath` o reconheça para o cliente montar a aplicação certa.
+ *
+ * Campos por rota:
+ *   path            caminho servido, sem barra final
+ *   title           <title> e base do og:title
+ *   description     meta description e base do og:description
+ *   ogTitle         só quando o texto de compartilhamento difere do título
+ *   ogDescription   idem, para a descrição
+ *   twitterTitle    só quando o Twitter pede algo mais curto que o Open Graph
+ *   twitterDescription  idem
+ *   breadcrumb      nome curto da página na trilha; a home não tem
+ *   preloadHero     a rota mostra o escudo 3D e quer o preload dele
+ *   indexable       false tira a rota do sitemap e marca noindex
+ *   lastmod         data da última mudança de conteúdo, à mão
  */
 
 export const siteUrl = "https://jnunestech.com.br";
@@ -20,11 +33,15 @@ export const adminPrefix = "/admin";
 export const routes = [
   {
     path: "/",
-    title: "JNunes Tech Solution | Suporte de TI e Desenvolvimento de Software",
+    title: "JNunes Tech | Consultoria de TI em Pouso Alegre",
     description:
-      "Manutenção de computadores, infraestrutura de TI e desenvolvimento de sites, sistemas e automações para pessoas e empresas. Fale com a JNunes Tech Solution.",
+      "A JNunes Tech oferece consultoria de TI, desenvolvimento de sistemas personalizados, automação de processos e suporte tecnológico para pequenas empresas em Pouso Alegre e região.",
+    ogTitle: "JNunes Tech | Consultoria de TI e Soluções Tecnológicas",
     ogDescription:
-      "Da manutenção do seu computador ao desenvolvimento de sistemas para sua empresa.",
+      "Tecnologia que resolve. Consultoria de TI, sistemas personalizados e automação de processos para pequenas empresas em Pouso Alegre e região.",
+    twitterTitle: "JNunes Tech | Consultoria de TI",
+    twitterDescription:
+      "Consultoria de TI, desenvolvimento de sistemas e automação para pequenas empresas em Pouso Alegre e região.",
     /** O escudo 3D é o LCP desta página, e só dela: o preload vai junto. */
     preloadHero: true,
     /**
