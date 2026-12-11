@@ -102,7 +102,7 @@ export default function CompanyForm({ company }) {
             <Field
               label="WhatsApp"
               inputMode="tel"
-              placeholder="(35) 99850-0813"
+              placeholder="(35) 98419-7011"
               value={values.whatsapp}
               onChange={(event) => update("whatsapp", maskPhone(event.target.value))}
               error={errors.whatsapp ?? undefined}

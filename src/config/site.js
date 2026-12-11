@@ -7,7 +7,7 @@ export const siteConfig = {
   name: "JNunes Tech Solution",
   description:
     "Infraestrutura de TI e desenvolvimento de soluções digitais para pessoas e empresas em Pouso Alegre e região.",
-  whatsapp: "5535998500813",
+  whatsapp: "5535984197011",
   email: "",
   location: "Pouso Alegre – MG",
 };

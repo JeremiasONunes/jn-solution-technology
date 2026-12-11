@@ -20,6 +20,9 @@ import { absoluteUrl, siteUrl } from "../routes.js";
 const brandName = "JNunes Tech";
 const brandAltName = "JNunes Tech Solution";
 
+/** Mesmo número de `siteConfig.whatsapp`, no formato que o schema.org pede. */
+const brandPhone = "+55-35-98419-7011";
+
 const escape = (value) =>
   String(value ?? "")
     .replace(/&/g, "&amp;")
@@ -102,7 +105,7 @@ export function schemaFor(route) {
     image: `${siteUrl}/og-image.jpg`,
     description:
       "Consultoria em tecnologia para pequenas empresas, com desenvolvimento de sistemas personalizados, automação de processos, suporte técnico e infraestrutura de TI.",
-    telephone: "+55-35-99850-0813",
+    telephone: brandPhone,
     areaServed: [
       {
         "@type": "City",
@@ -113,7 +116,7 @@ export function schemaFor(route) {
     ],
     contactPoint: {
       "@type": "ContactPoint",
-      telephone: "+55-35-99850-0813",
+      telephone: brandPhone,
       contactType: "customer service",
       availableLanguage: "pt-BR",
     },
