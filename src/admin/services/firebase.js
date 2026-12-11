@@ -1,6 +1,11 @@
 import { initializeApp } from "firebase/app";
-import { getAuth } from "firebase/auth";
-import { initializeFirestore, persistentLocalCache, persistentMultipleTabManager } from "firebase/firestore";
+import { connectAuthEmulator, getAuth } from "firebase/auth";
+import {
+  connectFirestoreEmulator,
+  initializeFirestore,
+  persistentLocalCache,
+  persistentMultipleTabManager,
+} from "firebase/firestore";
 
 /**
  * Conexão com o Firebase.
@@ -16,7 +21,17 @@ import { initializeFirestore, persistentLocalCache, persistentMultipleTabManager
  * sem deixar o sistema sem funcionar no meio do caminho.
  */
 
-const env = import.meta.env ?? {};
+/* No navegador as variáveis vêm do Vite; no Node, de process.env. É isso que
+   permite um teste apontar a camada de serviços para o emulador — sem essa
+   alternativa, teste de transação roda no adaptador local, que executa a
+   função na hora por ser síncrono, e passa mesmo com a implementação
+   Firestore desprotegida. */
+const env = import.meta.env ?? globalThis.process?.env ?? {};
+
+/* Com VITE_FIREBASE_EMULATOR=1 o painel fala com o emulador em vez do projeto
+   de verdade. Portas iguais às do firebase.json; mudar lá exige mudar aqui. */
+const useEmulator = String(env.VITE_FIREBASE_EMULATOR ?? "") === "1";
+const emulatorHost = "127.0.0.1";
 
 const firebaseConfig = {
   apiKey: env.VITE_FIREBASE_API_KEY,
@@ -77,15 +92,22 @@ function getApp() {
  */
 export function getDb() {
   if (firestore) return firestore;
+  /* No emulador o cache fica em memória: o persistente exige IndexedDB, que não
+     existe no Node, e carregaria dado de um teste para o seguinte. */
   firestore = initializeFirestore(getApp(), {
-    localCache: persistentLocalCache({ tabManager: persistentMultipleTabManager() }),
+    ...(useEmulator
+      ? {}
+      : { localCache: persistentLocalCache({ tabManager: persistentMultipleTabManager() }) }),
     ignoreUndefinedProperties: true,
   });
+  if (useEmulator) connectFirestoreEmulator(firestore, emulatorHost, 8080);
   return firestore;
 }
 
 /** A sessão já persiste entre fechamentos do navegador: é o padrão do SDK na web. */
 export function getFirebaseAuth() {
-  auth ??= getAuth(getApp());
+  if (auth) return auth;
+  auth = getAuth(getApp());
+  if (useEmulator) connectAuthEmulator(auth, `http://${emulatorHost}:9099`, { disableWarnings: true });
   return auth;
 }
