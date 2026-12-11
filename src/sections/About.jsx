@@ -22,12 +22,12 @@ export default function About({
 
           <Reveal delay={100} className="mt-6 space-y-5 text-base leading-relaxed text-slate-600 sm:text-lg">
             <p>
-              A <strong className="font-semibold text-slate-900">JNunes Tech Soluções</strong> nasceu
+              A <strong className="font-semibold text-slate-900">JNunes Tech</strong> nasceu
               para aproximar pessoas e empresas de soluções tecnológicas práticas e eficientes.
             </p>
             <p>
               Unimos conhecimento em infraestrutura de TI e desenvolvimento de software para atender
-              necessidades do dia a dia e desafios de negócio.
+              necessidades do dia a dia e desafios de negócio em Pouso Alegre e no Sul de Minas.
             </p>
           </Reveal>
 

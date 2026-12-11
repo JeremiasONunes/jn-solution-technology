@@ -12,7 +12,7 @@ export default function Benefits() {
           id="diferenciais-title"
           align="center"
           title="Por que escolher a JNunes?"
-          description="Atendimento próximo, orientação honesta e capacidade técnica para cuidar do que você precisa."
+          description="Atendimento próximo em Pouso Alegre e região, orientação honesta e capacidade técnica para cuidar do que você precisa."
         />
 
         <ul className="mt-12 grid gap-x-8 gap-y-12 sm:grid-cols-2 lg:grid-cols-4">

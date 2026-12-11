@@ -1,4 +1,5 @@
 import { SpeedInsights } from "@vercel/speed-insights/react";
+import Breadcrumb from "../components/Breadcrumb";
 import Footer from "../components/Footer";
 import Header from "../components/Header";
 import ChatWidget from "../components/chat/ChatWidget";
@@ -33,6 +34,7 @@ export default function PublicLayout({ route, children, heroFirst = false }) {
         tabIndex={-1}
         className={heroFirst ? "outline-none" : "pt-10 outline-none sm:pt-16"}
       >
+        {route?.breadcrumb && <Breadcrumb label={route.breadcrumb} path={route.path} />}
         {children}
       </main>
       <Footer />

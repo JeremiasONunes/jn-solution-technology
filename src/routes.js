@@ -61,9 +61,9 @@ export const routes = [
   },
   {
     path: "/cases",
-    title: "Cases | Sistemas desenvolvidos pela JNunes Tech",
+    title: "Cases | Sistemas desenvolvidos pela JNunes Tech em Pouso Alegre",
     description:
-      "Sistemas que desenvolvemos e hoje estão em operação, com o problema que cada um resolve e as tecnologias usadas.",
+      "Sistemas que desenvolvemos em Pouso Alegre e região e que hoje estão em operação, com o problema que cada um resolve e as tecnologias usadas.",
     breadcrumb: "Cases",
     lastmod: "2026-12-11",
   },
@@ -71,7 +71,7 @@ export const routes = [
     path: "/sobre",
     title: "Sobre a JNunes Tech | Consultoria de TI no Sul de Minas",
     description:
-      "Como a JNunes Tech trabalha: entender o cenário antes de propor solução. Conheça os princípios e as etapas de atendimento.",
+      "Como a JNunes Tech trabalha: entender o cenário antes de propor solução. Conheça os princípios e as etapas de atendimento em Pouso Alegre e região.",
     breadcrumb: "Sobre",
     lastmod: "2026-12-11",
   },

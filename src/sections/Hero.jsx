@@ -36,8 +36,8 @@ export default function Hero() {
 
           <Reveal delay={120}>
             <p className="mt-6 max-w-xl text-lg leading-relaxed text-slate-600">
-              Da manutenção do seu computador ao desenvolvimento de sistemas para sua empresa. A JN
-              conecta conhecimento técnico a soluções que funcionam.
+              Da manutenção do seu computador ao desenvolvimento de sistemas para a sua empresa,
+              em Pouso Alegre e região. A JN conecta conhecimento técnico a soluções que funcionam.
             </p>
           </Reveal>
 

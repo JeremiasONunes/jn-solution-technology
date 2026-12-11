@@ -9,7 +9,7 @@ export default function CasesPage({ route }) {
       <CasesSection
         as="h1"
         title="Sistemas desenvolvidos pela JNunes Tech"
-        description="Soluções que saíram do planejamento e hoje estão em uso, com o problema que cada uma resolve e as tecnologias por trás."
+        description="Soluções que saíram do planejamento e hoje estão em uso, feitas para clientes de Pouso Alegre e região, com o problema que cada uma resolve e as tecnologias por trás."
       />
       <Contact />
     </PublicLayout>
