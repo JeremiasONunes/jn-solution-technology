@@ -1,5 +1,6 @@
 import { ArrowRight } from "lucide-react";
 import Reveal from "./Reveal";
+import ShieldMark from "./ShieldMark";
 
 /**
  * Título de uma seção.
@@ -10,6 +11,10 @@ import Reveal from "./Reveal";
  *
  * `action` é o link para a página cheia, usado quando a seção está na home
  * resumindo algo que tem página própria.
+ *
+ * Quando o título é h1 a seção abre a página, e só então ganha o escudo e a
+ * entrada encenada. O sinal é o próprio `as`: não existe h1 de seção que não
+ * seja abertura de página, e uma prop nova diria duas vezes a mesma coisa.
  */
 export default function SectionTitle({
   title,
@@ -20,6 +25,8 @@ export default function SectionTitle({
   action = null,
 }) {
   const centered = align === "center";
+  const abrePagina = Heading === "h1";
+  const entrada = (ms) => (abrePagina ? { "data-enter": "", style: { "--enter-delay": `${ms}ms` } } : {});
 
   return (
     <Reveal
@@ -29,12 +36,21 @@ export default function SectionTitle({
           : "max-w-2xl lg:flex lg:max-w-none lg:items-end lg:justify-between lg:gap-16"
       }
     >
-      <Heading
-        id={id}
-        className="shrink-0 text-3xl leading-tight font-bold tracking-[-0.01em] text-slate-900 sm:text-4xl lg:max-w-xl lg:text-[2.6rem]"
-      >
-        {title}
-      </Heading>
+      <div className="shrink-0 lg:max-w-xl">
+        {abrePagina && (
+          <ShieldMark
+            className={`mb-5 size-8 text-blue-600 ${centered ? "mx-auto" : ""}`}
+            {...entrada(60)}
+          />
+        )}
+        <Heading
+          id={id}
+          className="text-3xl leading-tight font-bold tracking-[-0.01em] text-slate-900 sm:text-4xl lg:text-[2.6rem]"
+          {...entrada(120)}
+        >
+          {title}
+        </Heading>
+      </div>
 
       {(description || action) && (
         <div className={centered ? "" : "lg:max-w-md"}>
@@ -43,6 +59,7 @@ export default function SectionTitle({
               className={`mt-5 text-base leading-relaxed text-slate-600 sm:text-lg ${
                 centered ? "" : "lg:mt-0"
               }`}
+              {...entrada(180)}
             >
               {description}
             </p>

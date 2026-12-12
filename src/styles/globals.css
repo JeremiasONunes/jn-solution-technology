@@ -121,6 +121,32 @@
   }
 }
 
+/*
+ * Abertura encenada das páginas internas: a marca, o título e a linha de apoio
+ * entram em sequência curta.
+ *
+ * Animação e não transição com estado, porque precisa rodar no carregamento
+ * sem depender de JavaScript: a página vem pronta do servidor, e `useInView`
+ * deixa visível de propósito tudo o que já está na tela.
+ *
+ * Os atrasos são curtos de caso pensado. Elemento em opacidade zero não conta
+ * como pintado, então cada milissegundo de atraso no h1 é um milissegundo a
+ * mais de LCP nas páginas internas, onde o h1 é o maior elemento.
+ */
+@keyframes enter {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  [data-enter] {
+    animation: enter 0.55s var(--ease-out-soft) both;
+    animation-delay: var(--enter-delay, 0ms);
+  }
+}
+
 /* Movimento reduzido: corta animações, exceto fades de opacidade marcados com data-allow-fade. */
 @media (prefers-reduced-motion: reduce) {
   *:not([data-allow-fade]), *::before, *::after {

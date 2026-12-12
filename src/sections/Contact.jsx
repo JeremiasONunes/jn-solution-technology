@@ -3,6 +3,7 @@ import { buttonClass } from "../components/buttonStyles";
 import Container from "../components/Container";
 import { GlassGlow, GlassSheen, glassPanel } from "../components/glass";
 import Reveal from "../components/Reveal";
+import ShieldMark from "../components/ShieldMark";
 import WhatsAppLink from "../components/WhatsAppLink";
 import { whatsappMessages } from "../config/site";
 import { services } from "../data/services";
@@ -10,12 +11,18 @@ import { services } from "../data/services";
 /**
  * Bloco de conversão. Aparece no fim de toda página e é a própria /contato,
  * onde o título vira h1 — daí `as`.
+ *
+ * Como h1 ele abre a página e ganha o escudo e a entrada encenada, igual ao
+ * SectionTitle. Como h2, no fim das outras páginas, não: lá é fecho, não
+ * abertura, e a marca repetida em toda página viraria ruído.
  */
 export default function Contact({
   as: Heading = "h2",
   title = "Sua próxima solução começa com uma conversa.",
   description = "Conte o que você precisa. Vamos entender seu cenário e conversar sobre a melhor solução para você ou sua empresa.",
 }) {
+  const abrePagina = Heading === "h1";
+  const entrada = (ms) => (abrePagina ? { "data-enter": "", style: { "--enter-delay": `${ms}ms` } } : {});
   return (
     <section
       id="contato"
@@ -33,13 +40,18 @@ export default function Contact({
 
             <div className="lg:flex lg:items-end lg:justify-between lg:gap-12">
               <div className="max-w-2xl">
+                {abrePagina && <ShieldMark className="mb-5 size-8 text-blue-600" {...entrada(60)} />}
                 <Heading
                   id="contato-title"
                   className="text-3xl leading-tight font-bold tracking-[-0.01em] text-slate-900 sm:text-5xl"
+                  {...entrada(120)}
                 >
                   {title}
                 </Heading>
-                <p className="mt-5 text-base leading-relaxed text-slate-600 sm:text-lg">
+                <p
+                  className="mt-5 text-base leading-relaxed text-slate-600 sm:text-lg"
+                  {...entrada(180)}
+                >
                   {description}
                 </p>
               </div>

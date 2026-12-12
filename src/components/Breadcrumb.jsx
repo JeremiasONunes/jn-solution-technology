@@ -4,7 +4,7 @@ import Container from "./Container";
 /** Trilha visível. O BreadcrumbList do schema já dizia isto ao Google, não a quem olha. */
 export default function Breadcrumb({ label }) {
   return (
-    <nav aria-label="Trilha de navegação" className="pb-2">
+    <nav aria-label="Trilha de navegação" className="pb-2" data-enter>
       <Container>
         {/* slate-600 e não slate-500: sobre o fundo do site, slate-500 dá 4,48:1 e o
             mínimo é 4,5. Sobre branco passaria, mas a trilha nunca fica sobre branco. */}
