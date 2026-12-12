@@ -4,7 +4,7 @@
  * `email` e `location` são opcionais: quando preenchidos, aparecem no rodapé.
  */
 export const siteConfig = {
-  name: "JNunes Tech Solution",
+  name: "JNunes Tech",
   description:
     "Infraestrutura de TI e desenvolvimento de soluções digitais para pessoas e empresas em Pouso Alegre e região.",
   whatsapp: "5535984197011",
@@ -14,8 +14,8 @@ export const siteConfig = {
 
 /**
  * Grupos de ofertas (lançamento futuro). Enquanto `launched` for false, a seção
- * mostra "Em breve" e os botões ficam desativados. Ao lançar, preencha os convites
- * reais e troque `launched` para true:
+ * não aparece em página nenhuma. Ao lançar, preencha os convites reais e troque
+ * `launched` para true:
  *   WhatsApp: link de convite do grupo (https://chat.whatsapp.com/...)
  *   Telegram: link do grupo ou canal (https://t.me/...)
  */
@@ -27,12 +27,12 @@ export const communityLinks = {
 
 export const whatsappMessages = {
   general:
-    "Olá! Acessei o site da JNunes Tech Solution e gostaria de conhecer melhor os serviços.",
+    "Olá! Acessei o site da JNunes Tech e gostaria de conhecer melhor os serviços.",
   maintenance: "Olá! Gostaria de solicitar um atendimento para manutenção de computador.",
   infrastructure:
     "Olá! Gostaria de conversar sobre uma necessidade de infraestrutura de TI para minha empresa.",
   development: "Olá! Tenho interesse no desenvolvimento de um site ou sistema para minha empresa.",
-  quote: "Olá! Gostaria de solicitar um orçamento com a JNunes Tech Solution.",
+  quote: "Olá! Gostaria de solicitar um orçamento com a JNunes Tech.",
 };
 
 /**

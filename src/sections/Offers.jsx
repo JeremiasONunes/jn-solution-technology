@@ -15,23 +15,25 @@ const channels = [
     name: "WhatsApp",
     icon: WhatsAppIcon,
     activeClass: "bg-whatsapp text-ink shadow-lg shadow-whatsapp/15 hover:bg-whatsapp-strong",
-    iconClass: "text-whatsapp",
   },
   {
     href: communityLinks.telegram,
     name: "Telegram",
     icon: TelegramIcon,
     activeClass: "bg-telegram text-ink shadow-lg shadow-telegram/15 hover:bg-telegram-strong",
-    iconClass: "text-telegram",
   },
 ];
 
 /**
- * Faixa dos grupos de ofertas. Enquanto `communityLinks.launched` for false,
- * mostra "Em breve" com os canais desativados (sem link).
+ * Faixa dos grupos de ofertas.
+ *
+ * Fora do ar enquanto `communityLinks.launched` for false. Antes ela mostrava
+ * "Em breve" com os botões desativados, apontando para links de convite que
+ * ainda são `SEU-CODIGO-DE-CONVITE` — promessa sem data na página cuja única
+ * função é fazer o visitante agir. Some inteira até os grupos existirem.
  */
 export default function Offers() {
-  const { launched } = communityLinks;
+  if (!communityLinks.launched) return null;
 
   return (
     <section id="ofertas" aria-labelledby="ofertas-title" className="pb-24 sm:pb-28">
@@ -42,47 +44,27 @@ export default function Offers() {
           >
             <GlassSheen />
             <div>
-              {!launched && (
-                <span className="inline-flex rounded-full border border-blue-200 bg-blue-50 px-3 py-1 text-xs font-medium text-blue-600">
-                  Em breve
-                </span>
-              )}
               <h2
                 id="ofertas-title"
-                className={`text-2xl leading-tight font-bold tracking-[-0.01em] text-slate-900 sm:text-[1.75rem] ${
-                  launched ? "" : "mt-4"
-                }`}
+                className="text-2xl leading-tight font-bold tracking-[-0.01em] text-slate-900 sm:text-[1.75rem]"
               >
                 Ofertas com ótimo preço, direto no seu celular.
               </h2>
               <p className="mt-3 max-w-xl leading-relaxed text-slate-600">
-                {launched
-                  ? "Entre no nosso grupo e receba promoções de produtos selecionados. É gratuito e você sai quando quiser."
-                  : "Estamos preparando grupos de ofertas no WhatsApp e no Telegram para você receber promoções de produtos selecionados. Em breve por aqui."}
+                Entre no nosso grupo e receba promoções de produtos selecionados. É gratuito e você sai quando quiser.
               </p>
             </div>
 
             <ul className="flex shrink-0 flex-col gap-3 sm:flex-row lg:w-80 lg:flex-col">
-              {channels.map(({ href, name, icon: Icon, activeClass, iconClass }) => (
+              {channels.map(({ href, name, icon: Icon, activeClass }) => (
                 <li key={name} className="flex-1">
-                  {launched ? (
-                    <ExternalLink
-                      href={href}
-                      className={`${channelClass} ${activeClass} transition duration-200 ease-out active:scale-[0.98]`}
-                    >
-                      <Icon className="size-5" />
-                      Entrar no grupo do {name}
-                    </ExternalLink>
-                  ) : (
-                    <span
-                      aria-disabled="true"
-                      className={`${channelClass} cursor-not-allowed border border-slate-200 bg-white text-slate-600`}
-                    >
-                      <Icon className={`size-5 opacity-60 ${iconClass}`} />
-                      Grupo no {name}
-                      <span className="text-xs font-normal text-slate-500">· em breve</span>
-                    </span>
-                  )}
+                  <ExternalLink
+                    href={href}
+                    className={`${channelClass} ${activeClass} transition duration-200 ease-out active:scale-[0.98]`}
+                  >
+                    <Icon className="size-5" />
+                    Entrar no grupo do {name}
+                  </ExternalLink>
                 </li>
               ))}
             </ul>

@@ -31,7 +31,7 @@ export const cases = [
       height: 819,
       alt: "Página inicial do RestroGestão com o título “Menos caos, mais controle da operação” e os ganhos para salão, cozinha e gestão",
     },
-    message: "Olá! Vi o case RestroGestão no site da JN e gostaria de conversar sobre um projeto parecido.",
+    message: "Olá! Vi o case RestroGestão no site da JNunes Tech e gostaria de conversar sobre um projeto parecido.",
   },
   {
     id: "contaquevai",
@@ -54,6 +54,6 @@ export const cases = [
       height: 730,
       alt: "Página inicial do Conta Que Vai com o título “Matemática que finalmente faz sentido” e um exercício resolvido em três passos pelo Método ELC®",
     },
-    message: "Olá! Vi o case Conta Que Vai no site da JN e gostaria de conversar sobre um projeto parecido.",
+    message: "Olá! Vi o case Conta Que Vai no site da JNunes Tech e gostaria de conversar sobre um projeto parecido.",
   },
 ];
