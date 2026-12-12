@@ -20,7 +20,7 @@
  *   ogDescription   idem, para a descrição
  *   twitterTitle    só quando o Twitter pede algo mais curto que o Open Graph
  *   twitterDescription  idem
- *   breadcrumb      nome curto da página na trilha; a home não tem
+ *   breadcrumb      nome curto da página na BreadcrumbList do schema; a home não tem
  *   indexable       false tira a rota do sitemap e marca noindex
  *   lastmod         data da última mudança de conteúdo, à mão
  */

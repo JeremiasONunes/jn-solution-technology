@@ -40,17 +40,17 @@ export default function Contact({
 
             <div className="lg:flex lg:items-end lg:justify-between lg:gap-12">
               <div className="max-w-2xl">
-                {abrePagina && <ShieldMark className="mb-5 size-8 text-blue-600" {...entrada(60)} />}
+                {abrePagina && <ShieldMark className="mb-5 size-8 text-blue-600" {...entrada(0)} />}
                 <Heading
                   id="contato-title"
                   className="text-3xl leading-tight font-bold tracking-[-0.01em] text-slate-900 sm:text-5xl"
-                  {...entrada(120)}
+                  {...entrada(60)}
                 >
                   {title}
                 </Heading>
                 <p
                   className="mt-5 text-base leading-relaxed text-slate-600 sm:text-lg"
-                  {...entrada(180)}
+                  {...entrada(120)}
                 >
                   {description}
                 </p>

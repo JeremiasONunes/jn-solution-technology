@@ -64,13 +64,6 @@
     text-wrap: pretty;
   }
 
-  /* A seção logo abaixo da trilha não repete o respiro do topo. Somados, o
-     recuo do `main`, a trilha e o `py-16` da seção empurrariam o título para
-     quase um terço da tela em celular. */
-  [data-trilha] + section {
-    padding-top: 1.5rem;
-  }
-
   ::selection {
     @apply bg-blue-100 text-slate-900;
   }
@@ -129,8 +122,8 @@
 }
 
 /*
- * Abertura encenada das páginas internas: a marca, o título e a linha de apoio
- * entram em sequência curta.
+ * Abertura encenada das páginas internas: o escudo, o título e a linha de apoio
+ * entram em sequência curta, em 0, 60 e 120 ms.
  *
  * Animação e não transição com estado, porque precisa rodar no carregamento
  * sem depender de JavaScript: a página vem pronta do servidor, e `useInView`

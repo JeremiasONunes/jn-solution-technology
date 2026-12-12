@@ -40,13 +40,13 @@ export default function SectionTitle({
         {abrePagina && (
           <ShieldMark
             className={`mb-5 size-8 text-blue-600 ${centered ? "mx-auto" : ""}`}
-            {...entrada(60)}
+            {...entrada(0)}
           />
         )}
         <Heading
           id={id}
           className="text-3xl leading-tight font-bold tracking-[-0.01em] text-slate-900 sm:text-4xl lg:text-[2.6rem]"
-          {...entrada(120)}
+          {...entrada(60)}
         >
           {title}
         </Heading>
@@ -59,7 +59,7 @@ export default function SectionTitle({
               className={`mt-5 text-base leading-relaxed text-slate-600 sm:text-lg ${
                 centered ? "" : "lg:mt-0"
               }`}
-              {...entrada(180)}
+              {...entrada(120)}
             >
               {description}
             </p>
