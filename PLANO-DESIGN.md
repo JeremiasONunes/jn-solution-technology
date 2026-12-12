@@ -295,3 +295,53 @@ defeito.
 A ordem é essa porque A e C são defeito, B depende de informação que só você
 tem, e D a G são o trabalho de marca — que não vale fazer sobre uma base com
 hierarquia quebrada.
+
+---
+
+## 6. Estado da execução
+
+Branch `design`, 12/12/2026. Seis commits, um por etapa.
+
+| etapa | commit | estado |
+|---|---|---|
+| **A** | `652a506` (na `main`) | feita |
+| **C** | `8762c22` | feita |
+| **G** | `cad71d4` | feita |
+| **B** | `4b9d5e8` | feita em parte — ver abaixo |
+| **D** | `800b23d` | feita |
+| **E** | `b0fe812` | feita |
+| **F** | `3b1de20` | feita |
+
+A ordem de execução trocou: `G` veio antes de `B` e `D` porque mexe no
+`<head>`, igual ao preload da fonte, e fazer os dois juntos esconderia qual
+mudança causou o quê.
+
+### O que ficou de fora, e por quê
+
+**O e-mail do rodapé.** `siteConfig.email` continua vazio. Só você tem o
+endereço.
+
+**A `og-image.jpg`.** Está pior do que a seção 2.4 registrou: traz **"JN
+Soluções Tecnológicas"**, uma quarta grafia, mais antiga que a
+"JNunes Tech Solution" que o relatório apontou, e o escudo chapado que o site
+não usa mais. É peça de design, com foto e composição — refazer sem ver o
+resultado seria entregar algo pior que o atual.
+
+**O passo "conteúdo" da abertura encenada.** A seção 4 lista trilha → h1 →
+linha de apoio → conteúdo. Os três primeiros entram; o conteúdo não. Esconder
+o corpo da página por 250 ms para depois revelá-lo contraria a razão de a
+página ser pré-renderizada, e atrasaria o que já está pintado.
+
+**2.2 (resumo e detalhe são o mesmo card) e 2.3 (páginas de serviço são becos
+sem saída).** Não estavam nas etapas A–G da seção 5. Continuam valendo.
+
+### O que nenhuma dessas etapas verificou
+
+Nada foi visto em navegador. Tipo, encenação, profundidade por rolagem e
+contraste foram medidos no HTML e no CSS gerados, nunca olhados. Em especial:
+
+- a Sora é mais larga que a Roboto, e os títulos têm `tracking` negativo
+  ajustado para a Roboto;
+- `animation-timeline: scroll()` não foi exercitada;
+- os documentos impressos ficaram na Roboto justamente para não mexer na
+  medida do A4, mas isso também não foi reconferido com a impressão.
