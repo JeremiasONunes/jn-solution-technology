@@ -12,7 +12,7 @@ import { headTags } from "./seo/meta.js";
  * `renderToString` e não `renderToPipeableStream`: a saída é um arquivo em
  * disco, não uma resposta HTTP, e não há nada que valha enviar em partes.
  */
-export function render(path, { preload = "" } = {}) {
+export function render(path) {
   const route = findRoute(path);
   if (!route) throw new Error(`Rota pública desconhecida: ${path}`);
 
@@ -22,6 +22,6 @@ export function render(path, { preload = "" } = {}) {
   return {
     route,
     html: renderToString(<Page route={route} />),
-    head: headTags(route, { preload }),
+    head: headTags(route),
   };
 }

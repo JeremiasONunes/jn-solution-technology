@@ -36,10 +36,9 @@
       fixos aqui: com mais de uma página, metadado escrito no template é
       metadado que todas as rotas repetem. Quem manda é `src/routes.js`.
 
-      O preload do escudo fica dentro do bloco de propósito. O Vite reescreve
-      este caminho para o arquivo com hash durante o build, e o
-      pré-renderizador recorta a linha já reescrita para reaproveitá-la nas
-      rotas que mostram o escudo — fora delas, baixar a imagem é desperdício.
+      Sem preload de imagem aqui: o React 19 emite o do escudo por conta
+      própria, na página que o mostra e com o mesmo `sizes` do <img>. Escrito
+      à mão, o `sizes` divergia e o navegador baixava o arquivo errado.
     -->
     <title>JNunes Tech | Consultoria de TI em Pouso Alegre</title>
     <meta
@@ -47,14 +46,6 @@
       content="A JNunes Tech oferece consultoria de TI, desenvolvimento de sistemas personalizados, automação de processos e suporte tecnológico para pequenas empresas em Pouso Alegre e região."
     />
     <link rel="canonical" href="https://jnunestech.com.br/" />
-    <link
-      rel="preload"
-      as="image"
-      href="/src/assets/images/jn-escudo-3d-380.webp"
-      imagesrcset="/src/assets/images/jn-escudo-3d-380.webp 380w, /src/assets/images/jn-escudo-3d-560.webp 560w"
-      imagesizes="(min-width: 1280px) 22rem, (min-width: 1024px) 19rem, (min-width: 640px) 17rem, 16rem"
-      fetchpriority="high"
-    />
     <!--/jn:head-->
   </head>
   <body>

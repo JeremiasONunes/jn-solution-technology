@@ -30,7 +30,7 @@ const escape = (value) =>
     .replace(/>/g, "&gt;")
     .replace(/"/g, "&quot;");
 
-export function headTags(route, { preload = "" } = {}) {
+export function headTags(route) {
   const url = absoluteUrl(route.path);
 
   // Open Graph cai no título da página quando não há texto próprio, e o
@@ -73,7 +73,6 @@ export function headTags(route, { preload = "" } = {}) {
     `<meta name="twitter:image" content="${siteUrl}/og-image.jpg" />`,
     "",
     `<script type="application/ld+json">${JSON.stringify(schemaFor(route))}</script>`,
-    route.preloadHero ? preload : "",
   ]
     .filter((line) => line !== null && line !== undefined)
     .join("\n")

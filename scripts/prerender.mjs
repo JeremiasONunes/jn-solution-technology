@@ -29,12 +29,6 @@ if (!BLOCO_HEAD.test(molde) || !molde.includes(MARCA_APP)) {
   throw new Error("index.html sem os marcadores jn:head e jn:app — o build não pode continuar.");
 }
 
-/** A linha de preload já reescrita pelo Vite, para reaproveitar nas rotas que a pedem. */
-const preload = molde.match(/<link\b[^>]*rel="preload"[^>]*>/s)?.[0] ?? "";
-if (!preload) {
-  console.warn("[prerender] nenhum <link rel=preload> no molde: as rotas sairão sem ele.");
-}
-
 /*
   As duas trocas usam função de substituição, e não texto: `String.replace`
   com texto interpreta `$&` e `$1`, e o HTML da página tem "R$" — o conteúdo
@@ -54,7 +48,7 @@ async function gravar(caminho, conteudo) {
 }
 
 for (const route of routes) {
-  const resultado = render(route.path, { preload });
+  const resultado = render(route.path);
   const destino = await gravar(route.path, montar(resultado));
   const texto = resultado.html.replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim();
   console.log(`[prerender] ${route.path.padEnd(28)} ${texto.length} caracteres  ->  ${destino.replace(raiz, ".")}`);

@@ -21,7 +21,6 @@
  *   twitterTitle    só quando o Twitter pede algo mais curto que o Open Graph
  *   twitterDescription  idem
  *   breadcrumb      nome curto da página na trilha; a home não tem
- *   preloadHero     a rota mostra o escudo 3D e quer o preload dele
  *   indexable       false tira a rota do sitemap e marca noindex
  *   lastmod         data da última mudança de conteúdo, à mão
  */
@@ -42,8 +41,6 @@ export const routes = [
     twitterTitle: "JNunes Tech | Consultoria de TI",
     twitterDescription:
       "Consultoria de TI, desenvolvimento de sistemas e automação para pequenas empresas em Pouso Alegre e região.",
-    /** O escudo 3D é o LCP desta página, e só dela: o preload vai junto. */
-    preloadHero: true,
     /**
      * Data da última mudança de conteúdo, à mão de propósito. Carimbar a data
      * do build diria ao Google que a página mudou toda vez que publicamos
