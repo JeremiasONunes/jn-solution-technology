@@ -34,7 +34,7 @@ export default function PublicLayout({ route, children, heroFirst = false }) {
         tabIndex={-1}
         className={heroFirst ? "outline-none" : "pt-10 outline-none sm:pt-16"}
       >
-        {route?.breadcrumb && <Breadcrumb label={route.breadcrumb} path={route.path} />}
+        {route?.breadcrumb && <Breadcrumb label={route.breadcrumb} />}
         {children}
       </main>
       <Footer />
