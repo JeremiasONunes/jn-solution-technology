@@ -1,7 +1,9 @@
 import { StrictMode } from "react";
 import { createRoot, hydrateRoot } from "react-dom/client";
-// Roboto hospedada no próprio site (sem pedido bloqueante ao Google Fonts)
+// Fontes hospedadas no próprio site: a CSP declara font-src 'self', então
+// pedido ao Google Fonts seria bloqueado. Sora nos títulos, Roboto no corpo.
 import "@fontsource-variable/roboto";
+import "@fontsource-variable/sora";
 import "./styles/globals.css";
 import AdminBoot from "./AdminBoot.jsx";
 import { pageFor } from "./pages.jsx";

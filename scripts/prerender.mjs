@@ -23,11 +23,39 @@ const dist = join(raiz, "dist");
 const BLOCO_HEAD = /([ \t]*)<!--jn:head-->[\s\S]*?<!--\/jn:head-->/;
 const MARCA_APP = "<!--jn:app-->";
 
-const molde = await readFile(join(dist, "index.html"), "utf8");
+const moldeBruto = await readFile(join(dist, "index.html"), "utf8");
 
-if (!BLOCO_HEAD.test(molde) || !molde.includes(MARCA_APP)) {
+if (!BLOCO_HEAD.test(moldeBruto) || !moldeBruto.includes(MARCA_APP)) {
   throw new Error("index.html sem os marcadores jn:head e jn:app — o build não pode continuar.");
 }
+
+/**
+ * Preload da fonte dos títulos, com a URL lida do CSS construído.
+ *
+ * Sem ele a fonte só é descoberta depois de baixar e interpretar o CSS, e o
+ * HTML que já vem pronto pinta na fonte do sistema e troca depois — o defeito
+ * mais visível da primeira impressão num site pré-renderizado.
+ *
+ * A URL é derivada, nunca escrita à mão: foi um `sizes` escrito à mão que fez
+ * o preload do escudo apontar para o arquivo errado. Só o subconjunto latino,
+ * que é o que o português usa; o estendido fica para o navegador pedir se
+ * precisar. `crossorigin` é obrigatório em preload de fonte mesmo na mesma
+ * origem — sem ele o navegador baixa duas vezes.
+ */
+async function preloadDaFonte() {
+  const cssUrl = moldeBruto.match(/<link[^>]+rel="stylesheet"[^>]+href="([^"]+\.css)"/)?.[1];
+  if (!cssUrl) return "";
+  const css = await readFile(join(dist, cssUrl.replace(/^\//, "")), "utf8");
+  const arquivo = css.match(/url\((\/assets\/sora-latin-wght-normal-[^)]+\.woff2)\)/)?.[1];
+  if (!arquivo) {
+    console.warn("[prerender] fonte dos títulos não encontrada no CSS: as páginas sairão sem preload dela.");
+    return "";
+  }
+  return `    <link rel="preload" as="font" type="font/woff2" href="${arquivo}" crossorigin />\n`;
+}
+
+/* Vai no molde e não por rota: toda página tem h1 na fonte de display. */
+const molde = moldeBruto.replace("<!--jn:head-->", `${await preloadDaFonte()}    <!--jn:head-->`);
 
 /*
   As duas trocas usam função de substituição, e não texto: `String.replace`

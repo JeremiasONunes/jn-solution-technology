@@ -29,7 +29,7 @@ export default function SaleReceipt({ sale, company = defaultCompany, generatedA
         </div>
 
         <div className="shrink-0 text-right">
-          <p className="font-display text-[13pt] font-bold tracking-wide">COMPROVANTE DE VENDA</p>
+          <p className="font-sans text-[13pt] font-bold tracking-wide">COMPROVANTE DE VENDA</p>
           <p className="mt-0.5 font-mono text-[15pt] font-bold">{sale.label}</p>
           <p className="mt-1.5 text-[9pt] text-slate-700">
             Data: <span className="font-semibold">{formatDate(sale.date)}</span>
@@ -41,7 +41,7 @@ export default function SaleReceipt({ sale, company = defaultCompany, generatedA
       </header>
 
       {cancelled && (
-        <p className="mt-4 border-2 border-slate-900 px-4 py-2 text-center font-display text-[12pt] font-bold tracking-wide">
+        <p className="mt-4 border-2 border-slate-900 px-4 py-2 text-center font-sans text-[12pt] font-bold tracking-wide">
           VENDA CANCELADA
           {sale.cancelledAt && (
             <span className="ml-2 text-[9pt] font-normal">em {formatDateTime(sale.cancelledAt)}</span>
@@ -50,14 +50,14 @@ export default function SaleReceipt({ sale, company = defaultCompany, generatedA
       )}
 
       <section className="mt-5">
-        <h2 className="mb-2 border-b border-slate-300 pb-1 font-display text-[10pt] font-bold tracking-wide uppercase">
+        <h2 className="mb-2 border-b border-slate-300 pb-1 font-sans text-[10pt] font-bold tracking-wide uppercase">
           Cliente
         </h2>
         <p className="font-medium">{sale.clientName ?? "Consumidor não identificado"}</p>
       </section>
 
       <section className="mt-5">
-        <h2 className="mb-2 border-b border-slate-300 pb-1 font-display text-[10pt] font-bold tracking-wide uppercase">
+        <h2 className="mb-2 border-b border-slate-300 pb-1 font-sans text-[10pt] font-bold tracking-wide uppercase">
           Produtos
         </h2>
         <table className="w-full border-collapse text-[10pt]">
@@ -99,8 +99,8 @@ export default function SaleReceipt({ sale, company = defaultCompany, generatedA
             </div>
           )}
           <div className="mt-1 flex items-center justify-between border-t-2 border-slate-900 pt-2">
-            <dt className="font-display text-[11pt] font-bold">TOTAL</dt>
-            <dd className="font-display text-[14pt] font-bold tabular-nums">
+            <dt className="font-sans text-[11pt] font-bold">TOTAL</dt>
+            <dd className="font-sans text-[14pt] font-bold tabular-nums">
               {formatCurrency(sale.totals.total)}
             </dd>
           </div>
@@ -109,7 +109,7 @@ export default function SaleReceipt({ sale, company = defaultCompany, generatedA
 
       {sale.notes && (
         <section className="mt-5">
-          <h2 className="mb-2 border-b border-slate-300 pb-1 font-display text-[10pt] font-bold tracking-wide uppercase">
+          <h2 className="mb-2 border-b border-slate-300 pb-1 font-sans text-[10pt] font-bold tracking-wide uppercase">
             Observações
           </h2>
           <p className="whitespace-pre-line">{sale.notes}</p>

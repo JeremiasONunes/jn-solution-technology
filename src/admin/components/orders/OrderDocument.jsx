@@ -91,7 +91,10 @@ export default function OrderDocument({
         </div>
 
         <div className="shrink-0 text-right">
-          <p className="font-display text-[11pt] font-bold tracking-wide">ORDEM DE SERVIÇO</p>
+          {/* font-sans e não font-display em todo o documento: display é a fonte
+              da marca na tela, mais larga, e aqui a altura é medida para caber em
+              A4 e o papel é assinado pelo cliente. */}
+          <p className="font-sans text-[11pt] font-bold tracking-wide">ORDEM DE SERVIÇO</p>
           <p className="font-mono text-[14pt] font-bold">{order.label}</p>
           <p className="mt-0.5 text-[8pt] text-slate-700">
             Abertura <span className="font-semibold">{formatDateTime(order.openedAt)}</span>
@@ -197,12 +200,12 @@ export default function OrderDocument({
         </dl>
 
         <div className="shrink-0 text-right">
-          <p className="font-display text-[8pt] font-bold tracking-wide text-slate-600">TOTAL</p>
-          <p className="font-display text-[14pt] leading-none font-bold tabular-nums">
+          <p className="font-sans text-[8pt] font-bold tracking-wide text-slate-600">TOTAL</p>
+          <p className="font-sans text-[14pt] leading-none font-bold tabular-nums">
             {formatCurrency(order.totals.total)}
           </p>
           {payment && payment.paid > 0 && (
-            <p className="mt-0.5 font-display text-[9pt] font-bold">
+            <p className="mt-0.5 font-sans text-[9pt] font-bold">
               {payment.settled ? "QUITADO" : `EM ABERTO ${formatCurrency(payment.balance)}`}
             </p>
           )}
@@ -216,7 +219,7 @@ export default function OrderDocument({
         ela não teria sido lida antes de assinar.
       */}
       <section className="mt-3 break-inside-avoid rounded-sm border border-slate-900 px-3 py-2">
-        <h2 className="font-display text-[8pt] font-bold tracking-wide uppercase">
+        <h2 className="font-sans text-[8pt] font-bold tracking-wide uppercase">
           Termo de retirada e guarda do equipamento
         </h2>
         <ol className="mt-1 columns-2 gap-x-5 list-decimal pl-4 text-[8pt] leading-tight text-slate-800">
@@ -249,7 +252,7 @@ export default function OrderDocument({
 function Section({ title, children }) {
   return (
     <section className="mt-3 break-inside-avoid">
-      <h2 className="mb-1 border-b border-slate-300 pb-0.5 font-display text-[8.5pt] font-bold tracking-wide uppercase">
+      <h2 className="mb-1 border-b border-slate-300 pb-0.5 font-sans text-[8.5pt] font-bold tracking-wide uppercase">
         {title}
       </h2>
       {children}

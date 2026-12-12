@@ -17,8 +17,13 @@
   --color-telegram: #26a5e4;
   --color-telegram-strong: #1e96d1;
 
+  /* Duas fontes, e não uma repetida: antes as duas variáveis eram Roboto, o que
+     fazia de `font-display` decoração no código em vez de decisão de design.
+     Sora é geométrica e tem desenho próprio nos títulos; Roboto segue no corpo,
+     onde neutralidade é qualidade. O recuo do display é o Roboto, que é a coisa
+     mais próxima disponível se a Sora não chegar. */
   --font-sans: "Roboto Variable", "Roboto", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
-  --font-display: "Roboto Variable", "Roboto", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-display: "Sora Variable", "Roboto Variable", "Roboto", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
 
   --ease-out-soft: cubic-bezier(0.22, 1, 0.36, 1);
 

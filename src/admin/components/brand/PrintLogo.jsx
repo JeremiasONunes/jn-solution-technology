@@ -27,7 +27,7 @@ export default function PrintLogo({ company = defaultCompany, compact = false, c
       </svg>
       <div className="leading-tight">
         <p
-          className={`font-display font-bold tracking-[-0.01em] text-slate-900 ${
+          className={`font-sans font-bold tracking-[-0.01em] text-slate-900 ${
             compact ? "text-[13pt]" : "text-xl"
           }`}
         >
