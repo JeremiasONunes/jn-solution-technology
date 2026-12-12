@@ -64,6 +64,13 @@
     text-wrap: pretty;
   }
 
+  /* A seção logo abaixo da trilha não repete o respiro do topo. Somados, o
+     recuo do `main`, a trilha e o `py-16` da seção empurrariam o título para
+     quase um terço da tela em celular. */
+  [data-trilha] + section {
+    padding-top: 1.5rem;
+  }
+
   ::selection {
     @apply bg-blue-100 text-slate-900;
   }
