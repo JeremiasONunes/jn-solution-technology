@@ -147,6 +147,39 @@
   }
 }
 
+/*
+ * Profundidade por rolagem no Hero.
+ *
+ * Cada camada sobe mais devagar que a página, e em ritmos diferentes: é o que
+ * dá a sensação de distância entre o fundo, o escudo e o texto. `translateY`
+ * positivo porque, enquanto a página sobe, o que está atrás fica para trás.
+ *
+ * Linha do tempo nativa de rolagem, sem JavaScript e sem ouvinte de scroll. O
+ * @supports é a alternativa: onde não houver, nada roda e o Hero fica parado
+ * no lugar certo — não há estado quebrado para consertar.
+ *
+ * O alcance precisa ser declarado. Sem ele a animação se espalharia por toda a
+ * altura rolável do documento, e o efeito ficaria lento demais para ser notado.
+ *
+ * Só as camadas sem borda se movem: deslocar o quadriculado de fundo exporia o
+ * topo da seção, que tem borda embaixo.
+ */
+@keyframes depth {
+  to {
+    transform: translateY(var(--depth-shift, 60px));
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  @supports (animation-timeline: scroll()) {
+    [data-depth] {
+      animation: depth linear both;
+      animation-timeline: scroll(root block);
+      animation-range: 0 100vh;
+    }
+  }
+}
+
 /* Movimento reduzido: corta animações, exceto fades de opacidade marcados com data-allow-fade. */
 @media (prefers-reduced-motion: reduce) {
   *:not([data-allow-fade]), *::before, *::after {

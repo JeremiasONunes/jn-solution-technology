@@ -15,10 +15,18 @@ export default function Hero() {
       aria-labelledby="hero-title"
       className="relative isolate overflow-x-clip border-b border-slate-200/70"
     >
-      {/* fundo: quadriculado sutil + iluminação ambiente difusa */}
+      {/* fundo: quadriculado sutil + iluminação ambiente difusa.
+          As auréolas ficam para trás na rolagem, em ritmos diferentes entre si;
+          o quadriculado não se move, porque deslocá-lo abriria uma faixa vazia
+          no topo da seção. */}
       <div className="absolute inset-0 -z-10 bg-grid" aria-hidden="true" />
-      <GlassGlow className="-top-24 -left-32 size-[34rem]" />
-      <GlassGlow tone="lavender" className="top-1/3 -right-24 size-[30rem]" />
+      <GlassGlow className="-top-24 -left-32 size-[34rem]" data-depth style={{ "--depth-shift": "110px" }} />
+      <GlassGlow
+        tone="lavender"
+        className="top-1/3 -right-24 size-[30rem]"
+        data-depth
+        style={{ "--depth-shift": "80px" }}
+      />
 
       <Container
         className="grid items-center gap-12 pt-24 pb-16 sm:pt-36 sm:pb-20 lg:grid-cols-[1fr_1.1fr] lg:gap-16 lg:pt-40 lg:pb-24"
@@ -71,7 +79,9 @@ export default function Hero() {
           </Reveal>
         </div>
 
-        <div className="order-first lg:order-none">
+        {/* O escudo fica entre o fundo e o texto: anda menos que as auréolas e
+            mais que a coluna de texto, que não se move. */}
+        <div className="order-first lg:order-none" data-depth style={{ "--depth-shift": "34px" }}>
           <JnShield3D />
         </div>
       </Container>

@@ -23,11 +23,12 @@ const glowTones = {
 };
 
 /** Luz difusa em degradê para colocar atrás de painéis (posição/tamanho via className). */
-export function GlassGlow({ tone = "sky", className = "" }) {
+export function GlassGlow({ tone = "sky", className = "", ...resto }) {
   return (
     <div
       className={`pointer-events-none absolute -z-10 rounded-full bg-linear-to-tr ${glowTones[tone]} blur-[90px] ${className}`}
       aria-hidden="true"
+      {...resto}
     />
   );
 }
