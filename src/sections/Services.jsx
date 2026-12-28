@@ -35,14 +35,9 @@ export default function Services({
           <GlassGlow className="top-1/4 -left-24 size-[26rem]" />
           <GlassGlow tone="lavender" className="-right-24 bottom-0 size-[22rem]" />
 
-          <ul className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
+          <ul className="space-y-6">
             {services.map((service, index) => (
-              <Reveal
-                as="li"
-                key={service.id}
-                delay={index * 100}
-                className={index === services.length - 1 ? "md:col-span-2 lg:col-span-1" : undefined}
-              >
+              <Reveal as="li" key={service.id} delay={index * 100}>
                 <ServiceCard service={service} as={as === "h1" ? "h2" : "h3"} />
               </Reveal>
             ))}
