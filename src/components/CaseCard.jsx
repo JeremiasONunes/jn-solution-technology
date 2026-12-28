@@ -7,7 +7,7 @@ import WhatsAppLink from "./WhatsAppLink";
 /** Moldura de navegador que exibe a captura do projeto. */
 function BrowserFrame({ url, image }) {
   return (
-    <div className="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-2xl shadow-slate-900/10">
+    <div className="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-2xl shadow-slate-900/10 funda:shadow-black/50">
       <div className="flex items-center gap-3 border-b border-slate-200/80 px-3.5 py-2.5">
         <span className="flex gap-1.5" aria-hidden="true">
           <span className="size-2.5 rounded-full bg-slate-300" />
@@ -42,13 +42,13 @@ export default function CaseCard({ item, reversed = false, as: Heading = "h3" })
   return (
     <article
       aria-labelledby={`${id}-title`}
-      className={`relative isolate grid grid-cols-1 items-center gap-10 overflow-hidden rounded-3xl border border-slate-200/80 bg-white/70 p-5 sm:p-8 lg:gap-12 lg:p-10 ${
+      className={`relative isolate grid grid-cols-1 items-center gap-10 overflow-hidden rounded-3xl border border-slate-200/80 bg-white/70 p-5 funda:border-white/10 funda:bg-deep-panel sm:p-8 lg:gap-12 lg:p-10 ${
         reversed ? "lg:grid-cols-[1fr_1.3fr]" : "lg:grid-cols-[1.3fr_1fr]"
       }`}
     >
       {/* luz em degradê atrás da captura */}
       <div
-        className={`pointer-events-none absolute -bottom-24 -z-10 size-[28rem] rounded-full bg-linear-to-tr from-sky-200/70 to-indigo-100/60 blur-[100px] ${
+        className={`pointer-events-none absolute -bottom-24 -z-10 size-[28rem] rounded-full bg-linear-to-tr from-sky-200/70 to-indigo-100/60 blur-[100px] funda:from-blue-500/25 funda:to-indigo-500/15 ${
           reversed ? "-right-16" : "-left-16"
         }`}
         aria-hidden="true"
@@ -59,22 +59,22 @@ export default function CaseCard({ item, reversed = false, as: Heading = "h3" })
       </div>
 
       <div>
-        <p className="text-sm font-semibold text-blue-600">{category}</p>
-        <Heading id={`${id}-title`} className="mt-3 text-3xl font-bold tracking-[-0.01em] text-slate-900 sm:text-4xl">
+        <p className="text-sm font-semibold text-blue-600 funda:text-deep-accent">{category}</p>
+        <Heading id={`${id}-title`} className="mt-3 text-3xl font-bold tracking-[-0.01em] text-slate-900 funda:text-white sm:text-4xl">
           {name}
         </Heading>
         <ul className="mt-4 flex flex-wrap gap-2" aria-label="Tipo de projeto">
           {tags.map((tag) => (
             <li
               key={tag}
-              className="rounded-full border border-slate-200 bg-white px-3 py-1 text-xs font-medium text-slate-700"
+              className="rounded-full border border-slate-200 bg-white px-3 py-1 text-xs font-medium text-slate-700 funda:border-white/15 funda:bg-white/5 funda:text-slate-300"
             >
               {tag}
             </li>
           ))}
         </ul>
 
-        <p className="mt-6 leading-relaxed text-slate-600">{description}</p>
+        <p className="mt-6 leading-relaxed text-slate-600 funda:text-slate-300">{description}</p>
 
         <ul className="mt-6 space-y-3">
           {highlights.map((highlight) => (

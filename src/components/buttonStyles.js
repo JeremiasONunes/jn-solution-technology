@@ -5,8 +5,11 @@ const base =
 
 const variants = {
   // Ação principal: azul calmo com sombra difusa da mesma cor
+  // O anel só existe na superfície funda: lá o azul dá 2,67:1 contra o painel,
+  // abaixo dos 3:1 que a WCAG pede para identificar o contorno de um controle.
   primary:
-    "bg-blue-600 text-white shadow-lg shadow-blue-600/25 hover:bg-blue-700 hover:shadow-xl hover:shadow-blue-600/30",
+    "bg-blue-600 text-white shadow-lg shadow-blue-600/25 hover:bg-blue-700 hover:shadow-xl hover:shadow-blue-600/30 " +
+    "funda:ring-1 funda:ring-white/40",
   // Ação secundária: superfície branca com borda suave
   secondary:
     "border border-slate-200 bg-white text-slate-800 shadow-sm shadow-slate-900/5 hover:border-slate-300 hover:shadow-md",

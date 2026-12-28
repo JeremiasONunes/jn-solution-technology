@@ -1,5 +1,11 @@
 @import "tailwindcss";
 
+/* Variante `funda:`: vale só dentro de uma seção de superfície funda. É o que
+   permite a um componente compartilhado — SectionTitle, IconListItem,
+   CaseCard — trazer as duas cores sem receber prop por três níveis e sem
+   ramificar no JSX. */
+@custom-variant funda (.secao-funda &);
+
 /*
  * Design tokens — JNunes Tech · estética "Soft Tech" (tema claro acolhedor)
  *   Fundo da página  #F6F8FB  (--color-canvas): branco azulado, reduz o brilho da tela
@@ -17,17 +23,26 @@
      saturação cedendo conforme escurece, como a paleta clara já faz.
 
      REGRA QUE NÃO PODE SER QUEBRADA: sobre a funda, o azul da marca REPROVA.
-     Medido — blue-600 dá 3,29:1, que só serve a texto grande e a elemento de
-     interface, nunca a corpo de texto. Por isso existe --color-deep-accent,
-     que é o blue-400 e dá 6,69:1. Quem puser blue-600 em texto sobre a funda
-     publica uma falha de WCAG que nenhuma tela denuncia.
+     Quem puser blue-600 em texto aqui publica uma falha de WCAG que nenhuma
+     tela denuncia, porque azul sobre azul escuro parece legível.
 
-     Passam sobre a funda: branco 17,01 · slate-300 11,46 · slate-400 6,93 ·
-     deep-accent 6,69. O painel fica 1,23 acima dela, separação que precisa de
-     borda para se ler como painel. */
+     O accent é o blue-300, e não o blue-400, porque o pior fundo não é a funda
+     nem o painel: é o painel com a luz em degradê por trás, que chega a
+     #254278. Ali o blue-400 cai para 3,88 e reprova em corpo de texto; o
+     blue-300 fica em 5,47 e passa nos três.
+
+     Medido nos três fundos — funda · painel · painel com a luz:
+       branco      17,01 · 13,79 · 9,86   AA
+       slate-300   11,46 ·  9,29 · 6,64   AA
+       deep-accent  9,43 ·  7,65 · 5,47   AA
+       slate-400    6,63 ·  5,38 · 3,85   só texto grande
+       blue-600     3,29 ·  2,67 · 1,91   REPROVA nos três
+
+     O painel fica 1,23 acima da funda: separação que precisa de borda para se
+     ler como painel. */
   --color-deep: #0d1c35;
   --color-deep-panel: #1d2c4e;
-  --color-deep-accent: #60a5fa;
+  --color-deep-accent: #93c5fd;
 
   /* Canais externos: usados só onde a ação leva a eles */
   --color-whatsapp: #1fb35c;
@@ -97,6 +112,14 @@
     outline: 2px solid var(--color-blue-600);
     outline-offset: 3px;
     border-radius: 0.5rem;
+  }
+
+  /* Na superfície funda o azul da marca cai para 3,29:1 contra o fundo, que
+     passa raspando o mínimo de 3:1 da WCAG para indicador de foco. O accent dá
+     6,69:1: quem navega por teclado não perde o rastro justamente na seção de
+     maior contraste da página. */
+  .secao-funda :focus-visible {
+    outline-color: var(--color-deep-accent);
   }
 }
 

@@ -39,13 +39,13 @@ export default function SectionTitle({
       <div className="shrink-0 lg:max-w-xl">
         {abrePagina && (
           <ShieldMark
-            className={`mb-5 size-8 text-blue-600 ${centered ? "mx-auto" : ""}`}
+            className={`mb-5 size-8 text-blue-600 funda:text-deep-accent ${centered ? "mx-auto" : ""}`}
             {...entrada(0)}
           />
         )}
         <Heading
           id={id}
-          className="text-3xl leading-tight font-bold tracking-[-0.01em] text-slate-900 sm:text-4xl lg:text-[2.6rem]"
+          className="text-3xl leading-tight font-bold tracking-[-0.01em] text-slate-900 funda:text-white sm:text-4xl lg:text-[2.6rem]"
           {...entrada(60)}
         >
           {title}
@@ -56,7 +56,7 @@ export default function SectionTitle({
         <div className={centered ? "" : "lg:max-w-md"}>
           {description && (
             <p
-              className={`mt-5 text-base leading-relaxed text-slate-600 sm:text-lg ${
+              className={`mt-5 text-base leading-relaxed text-slate-600 funda:text-slate-300 sm:text-lg ${
                 centered ? "" : "lg:mt-0"
               }`}
               {...entrada(120)}
@@ -68,7 +68,7 @@ export default function SectionTitle({
           {action && (
             <a
               href={action.href}
-              className={`mt-5 inline-flex items-center gap-1.5 text-[15px] font-semibold text-blue-600 underline-offset-4 transition-colors hover:text-blue-700 hover:underline ${
+              className={`mt-5 inline-flex items-center gap-1.5 text-[15px] font-semibold text-blue-600 underline-offset-4 transition-colors hover:text-blue-700 hover:underline funda:text-deep-accent funda:hover:text-blue-300 ${
                 centered ? "" : "lg:mt-4"
               }`}
             >

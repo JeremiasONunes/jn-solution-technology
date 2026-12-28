@@ -6,7 +6,13 @@ import { benefits } from "../data/company";
 
 export default function Benefits() {
   return (
-    <section id="diferenciais" aria-labelledby="diferenciais-title" className="relative py-16 sm:py-20">
+    <section
+      id="diferenciais"
+      aria-labelledby="diferenciais-title"
+      /* Branca, não canvas: vindo da faixa funda, o corte precisa ser nítido,
+         e esta seção é a única sem cartão de vidro — que sumiria no branco. */
+      className="relative bg-white py-16 sm:py-20"
+    >
       <Container>
         <SectionTitle
           id="diferenciais-title"

@@ -13,6 +13,36 @@ import { absoluteUrl, adminPrefix, routes } from "../src/routes.js";
 
 const MINIMO_CARACTERES = 1000;
 
+/*
+  Cores de texto que sobrevivem a uma seção de superfície funda.
+
+  A medição está no comentário do token em globals.css; o que não cabe lá é
+  impedir o descuido. A falha típica não é escolher a cor errada, é esquecer o
+  par: alguém acrescenta um parágrafo dentro da faixa funda, escreve o
+  text-slate-600 de sempre, e o texto fica a 1,82:1 contra o painel — ilegível,
+  e invisível na revisão, porque quem escreveu estava olhando a página clara.
+
+  Lista fechada de propósito: cor nova passa a reprovar até alguém medi-la, que
+  é o comportamento certo para uma regra de contraste.
+*/
+const CORES_NA_FUNDA = new Set([
+  "text-white",
+  "text-slate-300",
+  "text-deep-accent",
+  "text-blue-300",
+  "text-inherit",
+  "text-current",
+]);
+
+/*
+  Fundos que fazem do próprio elemento uma ilha clara dentro da faixa escura.
+  A captura do case e o botão secundário são isso de propósito: texto escuro
+  sobre branco próprio, e é justamente o contraste entre a ilha e o escuro que
+  dá o efeito. bg-white/5 não entra — 5% de branco sobre azul escuro continua
+  azul escuro, e o texto ali precisa ser claro.
+*/
+const ILHAS_CLARAS = /^bg-(white(\/(5\d|[6-9]\d|100))?|slate-(50|100)|blue-50)$/;
+
 const dist = join(dirname(fileURLToPath(import.meta.url)), "..", "dist");
 const falhas = [];
 
@@ -100,7 +130,29 @@ for (const route of routes) {
     destinos.get(destino).add(route.path);
   }
 
-  console.log(`[seo] ${route.path.padEnd(28)} ${corpo.length} caracteres, h1 presente`);
+  /*
+    Dentro da faixa funda, todo elemento que declara cor de texto ou já traz
+    uma cor que serve no escuro, ou traz o par `funda:`. O recorte vai até a
+    próxima <section: errar para mais torna a regra mais rígida, nunca mais
+    frouxa, que é o lado certo para errar aqui.
+  */
+  const funda = corpo_html.split('class="secao-funda')[1]?.split("<section")[0];
+  if (funda) {
+    for (const [, classes] of funda.matchAll(/class="([^"]*)"/g)) {
+      const lista = classes.split(/\s+/);
+      const claras = lista.filter(
+        (c) => /^text-(slate|blue|sky|indigo|ink)-\d+$/.test(c) && !CORES_NA_FUNDA.has(c),
+      );
+      const ilha = lista.some((c) => ILHAS_CLARAS.test(c));
+      if (claras.length && !ilha && !lista.some((c) => c.startsWith("funda:text-"))) {
+        exigir(false, `na faixa funda, "${claras[0]}" sem par funda: — ilegível sobre o escuro`);
+      }
+    }
+  }
+
+  console.log(
+    `[seo] ${route.path.padEnd(28)} ${corpo.length} caracteres, h1 presente${funda ? ", faixa funda conferida" : ""}`,
+  );
 }
 
 /*

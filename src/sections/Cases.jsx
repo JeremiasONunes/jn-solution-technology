@@ -11,7 +11,14 @@ export default function Cases({
   action = null,
 }) {
   return (
-    <section id="cases" aria-labelledby="cases-title" className="relative py-16 sm:py-20 lg:py-16">
+    <section
+      id="cases"
+      aria-labelledby="cases-title"
+      /* A única faixa funda da página, e a de maior respiração: é aqui que a
+         rolagem muda de ritmo, e a captura clara de cada case passa a ter um
+         fundo escuro para se destacar em vez de se diluir em outro branco. */
+      className="secao-funda relative bg-deep py-24 sm:py-28"
+    >
       <Container>
         <SectionTitle
           as={as}
