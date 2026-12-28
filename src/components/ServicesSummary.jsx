@@ -39,7 +39,7 @@ export default function ServicesSummary() {
           <GlassGlow tone="lavender" className="-right-24 bottom-0 size-[22rem]" />
 
           <ul className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
-            {services.map(({ id, icon: Icon, title, description }, index) => (
+            {services.map(({ id, schematic: Esquema, title, description }, index) => (
               <Reveal
                 as="li"
                 key={id}
@@ -53,9 +53,9 @@ export default function ServicesSummary() {
                 >
                   <GlassSheen />
 
-                  <span className="flex size-12 items-center justify-center rounded-xl bg-blue-50 ring-1 ring-blue-100">
-                    <Icon className="size-6 text-blue-600" strokeWidth={1.5} aria-hidden="true" />
-                  </span>
+                  <div className="-mx-6 -mt-6 border-b border-slate-200/70 bg-white/40 sm:-mx-7 sm:-mt-7">
+                    <Esquema />
+                  </div>
 
                   <h3
                     id={`resumo-${id}-title`}

@@ -15,12 +15,18 @@ import {
   Workflow,
   Wrench,
 } from "lucide-react";
+import {
+  EsquemaDesenvolvimento,
+  EsquemaInfraestrutura,
+  EsquemaManutencao,
+} from "../components/schematics";
 import { whatsappMessages } from "../config/site";
 
 export const services = [
   {
     id: "manutencao",
     icon: Wrench,
+    schematic: EsquemaManutencao,
     title: "Manutenção de computadores",
     description:
       "Diagnóstico, manutenção preventiva e corretiva para manter seus equipamentos funcionando com desempenho e segurança.",
@@ -36,6 +42,7 @@ export const services = [
   {
     id: "infraestrutura",
     icon: Network,
+    schematic: EsquemaInfraestrutura,
     title: "Infraestrutura de TI",
     description:
       "A tecnologia da sua empresa precisa funcionar. Cuidamos da estrutura que mantém sua operação conectada.",
@@ -51,6 +58,7 @@ export const services = [
   {
     id: "desenvolvimento",
     icon: Code2,
+    schematic: EsquemaDesenvolvimento,
     title: "Desenvolvimento de soluções digitais",
     description:
       "Soluções digitais pensadas para apresentar seu negócio, melhorar processos e acompanhar seu crescimento.",
