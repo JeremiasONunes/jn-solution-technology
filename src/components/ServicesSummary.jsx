@@ -55,7 +55,7 @@ export default function ServicesSummary() {
                   <Esquema />
                 </div>
 
-                <div>
+                <div className="min-w-0">
                   <h3
                     id={`resumo-${id}-title`}
                     className="text-xl leading-snug font-bold text-slate-900"

@@ -60,7 +60,7 @@ export default function Coverage() {
           className="mx-auto mt-10 flex max-w-3xl gap-5 rounded-3xl border border-slate-200/80 bg-canvas p-6 sm:p-8"
         >
           <MessageCircle className="size-6 shrink-0 text-blue-600" strokeWidth={1.75} aria-hidden="true" />
-          <div>
+          <div className="min-w-0">
             <h3 className="font-bold text-slate-900">Começa com uma conversa</h3>
             <p className="mt-1.5 text-[15px] leading-relaxed text-slate-600">
               Você descreve o cenário pelo WhatsApp. Entendemos o problema antes de falar de

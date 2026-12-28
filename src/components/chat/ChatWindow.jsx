@@ -44,7 +44,11 @@ export default function ChatWindow({ id, open, onClose, chat }) {
         open ? "translate-y-0 scale-100 opacity-100" : "pointer-events-none translate-y-3 scale-95 opacity-0"
       }`}
     >
-      <header className="flex items-center gap-3 border-b border-slate-200/80 bg-white px-4 py-3.5">
+      {/* div, não header: dentro de um role="dialog" o <header> continua
+          virando um marco "banner", e a página passava a ter dois — o do site
+          e este. Quem navega por marcos no leitor de tela encontra dois
+          cabeçalhos de página onde só existe um. */}
+      <div className="flex items-center gap-3 border-b border-slate-200/80 bg-white px-4 py-3.5">
         <span className="relative">
           <LogoMark className="size-10" />
           <span className="absolute -right-0.5 -bottom-0.5 size-3 rounded-full bg-whatsapp ring-2 ring-white" aria-hidden="true" />
@@ -72,7 +76,7 @@ export default function ChatWindow({ id, open, onClose, chat }) {
         >
           <X className="size-5" aria-hidden="true" />
         </button>
-      </header>
+      </div>
 
       <ChatMessages messages={chat.messages} typing={chat.typing} lead={chat.lead} />
 

@@ -51,7 +51,10 @@ export default function Header({ current = "/" }) {
     <header className="pointer-events-none fixed inset-x-0 top-0 z-50 pt-3 sm:pt-4">
       <a
         href="#conteudo"
-        className="pointer-events-auto sr-only rounded-full bg-blue-600 px-4 py-2 text-sm font-semibold text-white focus:not-sr-only focus:absolute focus:top-3 focus:left-5"
+        /* O recuo vai no foco, não na base: fora do foco ele sobrescreve o
+           padding:0 do sr-only, a caixa cresce para 32x16 com o texto cortado
+           por overflow, e o retângulo das letras passa por cima da marca. */
+        className="pointer-events-auto sr-only rounded-full bg-blue-600 text-sm font-semibold text-white focus:not-sr-only focus:absolute focus:top-3 focus:left-5 focus:px-4 focus:py-2"
       >
         Pular para o conteúdo
       </a>
@@ -142,7 +145,7 @@ export default function Header({ current = "/" }) {
               nunca encolhe abaixo do rótulo mais longo, e com a fonte padrão
               do navegador em 32px os links do menu passavam da tela. */}
           <div className="min-w-0 overflow-hidden pb-5">
-            <div className="pointer-events-auto mt-2 rounded-3xl border border-white/80 bg-white/90 p-2 shadow-[0_18px_40px_-16px_rgb(15_23_42/0.25)] ring-1 ring-slate-200/70 backdrop-blur-xl">
+            <div className="pointer-events-auto mt-2 rounded-3xl border border-white/80 bg-white/95 p-2 shadow-[0_18px_40px_-16px_rgb(15_23_42/0.25)] ring-1 ring-slate-200/70 backdrop-blur-xl">
               <nav aria-label="Navegação mobile">
                 <ul className="space-y-1">
                   {navLinks.map(({ href, label }) => (
