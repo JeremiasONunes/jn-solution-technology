@@ -28,7 +28,7 @@ export default function JnShield3D({ className = "" }) {
   return (
     <div
       ref={inViewRef}
-      className={`relative mx-auto w-full max-w-[24rem] sm:max-w-[27rem] lg:max-w-[29.5rem] xl:max-w-[33rem] ${className}`}
+      className={`relative mx-auto w-full max-w-[19.2rem] sm:max-w-[21.6rem] lg:max-w-[23.6rem] xl:max-w-[26.4rem] ${className}`}
     >
       {/* Iluminação ambiente */}
       <div
@@ -47,7 +47,7 @@ export default function JnShield3D({ className = "" }) {
         /* Os mesmos valores do max-w acima, na mesma ordem. É deste sizes que
            o React 19 monta o preload: se os dois discordarem, o navegador
            escolhe o arquivo errado e a imagem vem embaçada ou vem duas vezes. */
-        sizes="(min-width: 1280px) 33rem, (min-width: 1024px) 29.5rem, (min-width: 640px) 27rem, 24rem"
+        sizes="(min-width: 1280px) 26.4rem, (min-width: 1024px) 23.6rem, (min-width: 640px) 21.6rem, 19.2rem"
         width="380"
         height="488"
         alt="Escudo JN, marca da JNunes Tech, em três dimensões"
