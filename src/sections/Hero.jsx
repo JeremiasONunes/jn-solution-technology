@@ -19,7 +19,7 @@ export default function Hero() {
           As auréolas ficam para trás na rolagem, em ritmos diferentes entre si;
           o quadriculado não se move, porque deslocá-lo abriria uma faixa vazia
           no topo da seção. */}
-      <div className="absolute inset-0 -z-10 bg-grid" aria-hidden="true" />
+      <div className="absolute inset-0 -z-10 bg-grid [--grid-color:rgb(37_99_235/0.09)]" aria-hidden="true" />
       <GlassGlow className="-top-24 -left-32 size-[34rem]" data-depth style={{ "--depth-shift": "110px" }} />
       <GlassGlow
         tone="lavender"
@@ -28,20 +28,39 @@ export default function Hero() {
         style={{ "--depth-shift": "80px" }}
       />
 
+      <Container className="pt-24 sm:pt-36 lg:pt-40">
+        {/* O título sai da grade e ocupa a largura toda. Dentro da coluna ele
+            tinha 465px em 1440 e quebrava em "Tecnologia que / resolve.
+            Soluções / que fazem avançar." — ponto final no meio da linha, com
+            a frase seguinte começando ali. Fora da grade são 1040px, e cada
+            frase cabe inteira sem o escudo ceder um pixel.
+
+            Uma linha por frase, e não quebra automática: o slogan são duas
+            frases, e é assim que ele é dito. Onde não couber, cada frase
+            quebra dentro de si — o que nunca acontece é a segunda começar na
+            linha da primeira. */}
+        <Reveal>
+          <h1
+            id="hero-title"
+            className="text-[2.35rem] leading-[1.08] font-bold tracking-[-0.02em] text-slate-900 sm:text-5xl xl:text-[3.25rem]"
+          >
+            <span className="block">
+              Tecnologia <span className="text-blue-600">que resolve</span>.
+            </span>
+            <span className="block">
+              Soluções que <span className="text-blue-600">fazem avançar</span>.
+            </span>
+          </h1>
+        </Reveal>
+      </Container>
+
+      {/* items-start, e não center: o escudo é mais alto que a coluna de texto,
+          e centralizar empurrava o parágrafo para o meio da linha, longe do
+          título que ele explica. Alinhado ao topo, ele começa logo abaixo. */}
       <Container
-        className="grid items-center gap-12 pt-24 pb-16 sm:pt-36 sm:pb-20 lg:grid-cols-[1fr_1.1fr] lg:gap-16 lg:pt-40 lg:pb-24"
+        className="grid gap-12 pt-10 pb-16 sm:pb-20 lg:grid-cols-[1fr_1.1fr] lg:items-start lg:gap-16 lg:pb-24"
       >
         <div>
-          <Reveal>
-            <h1
-              id="hero-title"
-              className="max-w-[34rem] text-[2.35rem] leading-[1.08] font-bold tracking-[-0.02em] text-slate-900 sm:text-5xl xl:text-[3.25rem]"
-            >
-              Tecnologia <span className="text-blue-600">que resolve</span>. Soluções que{" "}
-              <span className="text-blue-600">fazem avançar</span>.
-            </h1>
-          </Reveal>
-
           <Reveal delay={120}>
             <p className="mt-6 max-w-xl text-lg leading-relaxed text-slate-600">
               Da manutenção do seu computador ao desenvolvimento de sistemas para a sua empresa,
