@@ -30,13 +30,15 @@ export default function SectionTitle({
 
   return (
     <Reveal
-      className={
-        centered
-          ? "mx-auto max-w-2xl text-center"
-          : "max-w-2xl lg:flex lg:max-w-none lg:items-end lg:justify-between lg:gap-16"
-      }
+      /* Título e descrição empilhados, nunca lado a lado. Medido: em 1024 a
+         coluna do título ficava com 369px e um h1 de 48 caracteres caía em
+         três e quatro linhas. O par só caberia a partir de 1536px — 550 para
+         o título, 350 para a descrição e a folga entre eles, contra os 896 que
+         o container oferece em 1024 e os 880 em 1280. Empilhado, o título usa
+         a largura inteira e o texto para em duas linhas em toda tela. */
+      className={centered ? "mx-auto max-w-2xl text-center" : "max-w-2xl"}
     >
-      <div className="shrink-0 lg:max-w-xl">
+      <div>
         {abrePagina && (
           <ShieldMark
             className={`mb-5 size-8 text-blue-600 funda:text-deep-accent ${centered ? "mx-auto" : ""}`}
@@ -45,7 +47,12 @@ export default function SectionTitle({
         )}
         <Heading
           id={id}
-          className="text-3xl leading-tight font-bold tracking-[-0.01em] text-slate-900 funda:text-white sm:text-4xl lg:text-[2.6rem]"
+          /* O teto em vw existe para a WCAG 1.4.10: com a fonte padrão do
+             navegador em 32px, text-3xl vira 60px e "JNunes" sozinho passa dos
+             320px de largura, forçando rolagem horizontal. A unidade de tela
+             não dobra junto com a fonte-raiz, então ela segura o caso extremo.
+             Acima de 375px o min() devolve o tamanho de sempre. */
+          className="text-[min(1.875rem,8vw)] leading-tight font-bold tracking-[-0.01em] text-slate-900 funda:text-white sm:text-4xl lg:text-[2.6rem]"
           {...entrada(60)}
         >
           {title}
@@ -53,12 +60,10 @@ export default function SectionTitle({
       </div>
 
       {(description || action) && (
-        <div className={centered ? "" : "lg:max-w-md"}>
+        <div>
           {description && (
             <p
-              className={`mt-5 text-base leading-relaxed text-slate-600 funda:text-slate-300 sm:text-lg ${
-                centered ? "" : "lg:mt-0"
-              }`}
+              className="mt-5 text-base leading-relaxed text-slate-600 funda:text-slate-300 sm:text-lg"
               {...entrada(120)}
             >
               {description}
@@ -68,9 +73,7 @@ export default function SectionTitle({
           {action && (
             <a
               href={action.href}
-              className={`mt-5 inline-flex items-center gap-1.5 text-[15px] font-semibold text-blue-600 underline-offset-4 transition-colors hover:text-blue-700 hover:underline funda:text-deep-accent funda:hover:text-blue-300 ${
-                centered ? "" : "lg:mt-4"
-              }`}
+              className="mt-5 inline-flex items-center gap-1.5 text-[15px] font-semibold text-blue-600 underline-offset-4 transition-colors hover:text-blue-700 hover:underline funda:text-deep-accent funda:hover:text-blue-300"
             >
               {action.label}
               <ArrowRight className="size-4" aria-hidden="true" />

@@ -138,7 +138,10 @@ export default function Header({ current = "/" }) {
             open ? "grid-rows-[1fr] opacity-100" : "grid-rows-[0fr] opacity-0"
           }`}
         >
-          <div className="overflow-hidden pb-5">
+          {/* min-w-0 pelo mesmo motivo da grade do Sobre: sem ele o painel
+              nunca encolhe abaixo do rótulo mais longo, e com a fonte padrão
+              do navegador em 32px os links do menu passavam da tela. */}
+          <div className="min-w-0 overflow-hidden pb-5">
             <div className="pointer-events-auto mt-2 rounded-3xl border border-white/80 bg-white/90 p-2 shadow-[0_18px_40px_-16px_rgb(15_23_42/0.25)] ring-1 ring-slate-200/70 backdrop-blur-xl">
               <nav aria-label="Navegação mobile">
                 <ul className="space-y-1">

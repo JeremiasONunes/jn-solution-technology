@@ -18,7 +18,16 @@ import { services } from "../data/services";
  */
 export default function Contact({
   as: Heading = "h2",
-  title = "Sua próxima solução começa com uma conversa.",
+  // A quebra é escrita, não deixada ao acaso: no painel o título divide a
+  // linha com o botão, e sem ela a frase caía em três linhas em toda tela
+  // larga. Em celular três linhas continuam, e é o certo para 43 caracteres
+  // em tamanho legível.
+  title = (
+    <>
+      <span className="sm:block">Sua próxima solução</span>{" "}
+      começa com uma conversa.
+    </>
+  ),
   description = "Conte o que você precisa. Vamos entender seu cenário e conversar sobre a melhor solução para você ou sua empresa.",
 }) {
   const abrePagina = Heading === "h1";
@@ -38,12 +47,12 @@ export default function Contact({
             <div className="absolute inset-0 -z-10 bg-grid" aria-hidden="true" />
             <GlassSheen />
 
-            <div className="lg:flex lg:items-end lg:justify-between lg:gap-12">
+            <div className="xl:flex xl:items-end xl:justify-between xl:gap-12">
               <div className="max-w-2xl">
                 {abrePagina && <ShieldMark className="mb-5 size-8 text-blue-600" {...entrada(0)} />}
                 <Heading
                   id="contato-title"
-                  className="text-3xl leading-tight font-bold tracking-[-0.01em] text-slate-900 sm:text-5xl"
+                  className="text-[min(1.875rem,8vw)] leading-tight font-bold tracking-[-0.01em] text-slate-900 sm:text-4xl lg:text-[2.6rem]"
                   {...entrada(60)}
                 >
                   {title}
@@ -58,7 +67,7 @@ export default function Contact({
 
               <WhatsAppLink
                 message={whatsappMessages.general}
-                className={buttonClass({ size: "lg", className: "mt-10 w-full shrink-0 sm:w-auto lg:mt-0" })}
+                className={buttonClass({ size: "lg", className: "mt-10 w-full shrink-0 sm:w-auto xl:mt-0" })}
               >
                 <MessageCircle className="size-5" aria-hidden="true" />
                 Chamar no WhatsApp

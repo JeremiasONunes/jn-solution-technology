@@ -86,6 +86,12 @@
     @apply bg-canvas font-sans text-slate-800 antialiased;
     overflow-x: clip;
     text-rendering: optimizeLegibility;
+
+    /* WCAG 1.4.10: com a fonte padrão do navegador em 32px, o recuo dos
+       cartões dobra junto e sobram 160px para "Infraestrutura", que então
+       vazava e forçava rolagem horizontal em 320px. A regra só age quando a
+       palavra não cabe de jeito nenhum — texto normal não muda. */
+    overflow-wrap: break-word;
   }
 
   h1, h2, h3 {

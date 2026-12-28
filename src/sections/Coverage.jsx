@@ -10,8 +10,12 @@ import SectionTitle from "../components/SectionTitle";
  *
  * Nada aqui é promessa de prazo ou de horário: não tenho esses dados, e
  * compromisso inventado em página pública é compromisso que alguém vai cobrar.
+ *
+ * Dois lugares e um próximo passo, não três colunas iguais: presencial e
+ * remoto respondem "onde", e a conversa responde "como começa". Eram coisas
+ * de ordens diferentes na mesma grade, e a grade dizia que eram a mesma.
  */
-const formas = [
+const lugares = [
   {
     icon: MapPin,
     title: "Presencial em Pouso Alegre",
@@ -23,12 +27,6 @@ const formas = [
     title: "Remoto no Sul de Minas",
     description:
       "Suporte, configuração e acompanhamento de sistemas à distância, para quem está fora da cidade.",
-  },
-  {
-    icon: MessageCircle,
-    title: "Começa com uma conversa",
-    description:
-      "Você descreve o cenário pelo WhatsApp. Entendemos o problema antes de falar de solução, e dizemos o que precisa ser verificado.",
   },
 ];
 
@@ -47,8 +45,8 @@ export default function Coverage() {
           description="Presencial na cidade, remoto na região. O primeiro passo é o mesmo nos dois casos."
         />
 
-        <ul className="mt-12 grid gap-8 sm:grid-cols-3">
-          {formas.map(({ icon: Icon, title, description }, index) => (
+        <ul className="mx-auto mt-12 grid max-w-3xl gap-8 sm:grid-cols-2 sm:gap-12">
+          {lugares.map(({ icon: Icon, title, description }, index) => (
             <Reveal as="li" key={title} delay={index * 90}>
               <Icon className="size-6 text-blue-600" strokeWidth={1.75} aria-hidden="true" />
               <h3 className="mt-4 font-bold text-slate-900">{title}</h3>
@@ -56,6 +54,20 @@ export default function Coverage() {
             </Reveal>
           ))}
         </ul>
+
+        <Reveal
+          delay={180}
+          className="mx-auto mt-10 flex max-w-3xl gap-5 rounded-3xl border border-slate-200/80 bg-canvas p-6 sm:p-8"
+        >
+          <MessageCircle className="size-6 shrink-0 text-blue-600" strokeWidth={1.75} aria-hidden="true" />
+          <div>
+            <h3 className="font-bold text-slate-900">Começa com uma conversa</h3>
+            <p className="mt-1.5 text-[15px] leading-relaxed text-slate-600">
+              Você descreve o cenário pelo WhatsApp. Entendemos o problema antes de falar de
+              solução, e dizemos o que precisa ser verificado.
+            </p>
+          </div>
+        </Reveal>
       </Container>
     </section>
   );

@@ -21,7 +21,10 @@ export default function Benefits() {
           description="Atendimento próximo em Pouso Alegre e região, orientação honesta e capacidade técnica para cuidar do que você precisa."
         />
 
-        <ul className="mt-12 grid gap-x-8 gap-y-12 sm:grid-cols-2 lg:grid-cols-4">
+        {/* Duas colunas, e não quatro: em 1440 cada item tinha 230px e a seção
+            lia-se como quatro fios de texto soltos. Em duas, cada um fica com o
+            dobro da largura e a descrição cabe em duas linhas em vez de cinco. */}
+        <ul className="mt-12 grid gap-x-14 gap-y-10 sm:grid-cols-2">
           {benefits.map((benefit, index) => (
             <Reveal as="li" key={benefit.title} delay={index * 90}>
               <BenefitCard benefit={benefit} />
