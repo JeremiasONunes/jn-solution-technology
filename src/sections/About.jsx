@@ -2,16 +2,15 @@ import aboutImage from "../assets/images/sobre-tecnologia.webp";
 import Container from "../components/Container";
 import Reveal from "../components/Reveal";
 import SectionTitle from "../components/SectionTitle";
-import { pillars, workSteps } from "../data/company";
+import { pillars } from "../data/company";
 
 export default function About({
   as = "h2",
   title = "Mais do que tecnologia. Parceria para evoluir.",
   description = null,
 }) {
-  // Um nível abaixo da seção, e dois para os passos dentro do cartão.
+  // Um nível abaixo da seção.
   const Sub = as === "h1" ? "h2" : "h3";
-  const SubSub = as === "h1" ? "h3" : "h4";
 
   return (
     <section
@@ -68,26 +67,6 @@ export default function About({
               Entender cada cenário, propor caminhos viáveis e entregar soluções com clareza,
               responsabilidade e atenção aos detalhes.
             </p>
-
-            <ol className="mt-6 space-y-5">
-              {workSteps.map(({ title, description }, index) => (
-                <li key={title} className="relative flex gap-5">
-                  {index < workSteps.length - 1 && (
-                    <span
-                      className="absolute top-11 bottom-[-1rem] left-[1.1875rem] w-px bg-slate-100"
-                      aria-hidden="true"
-                    />
-                  )}
-                  <span className="flex size-10 shrink-0 items-center justify-center rounded-full border border-blue-200 bg-blue-50 font-display text-sm font-bold text-blue-600 tabular-nums">
-                    {index + 1}
-                  </span>
-                  <div>
-                    <SubSub className="font-bold text-slate-900">{title}</SubSub>
-                    <p className="mt-1 text-[15px] leading-relaxed text-slate-600">{description}</p>
-                  </div>
-                </li>
-              ))}
-            </ol>
           </div>
         </Reveal>
       </Container>

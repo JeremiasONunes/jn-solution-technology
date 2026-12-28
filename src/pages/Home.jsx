@@ -4,6 +4,7 @@ import Benefits from "../sections/Benefits";
 import Cases from "../sections/Cases";
 import Contact from "../sections/Contact";
 import Hero from "../sections/Hero";
+import Process from "../sections/Process";
 import Offers from "../sections/Offers";
 
 /**
@@ -22,6 +23,7 @@ export default function Home({ route }) {
     <PublicLayout route={route} heroFirst>
       <Hero />
       <ServicesSummary />
+      <Process />
       <Cases action={{ href: "/cases", label: "Ver todos os cases" }} />
       <Benefits />
       <Contact />

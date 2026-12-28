@@ -59,11 +59,17 @@ export default function CaseCard({ item, reversed = false, as: Heading = "h3" })
       </div>
 
       <div>
-        <p className="text-sm font-semibold text-blue-600 funda:text-deep-accent">{category}</p>
-        <Heading id={`${id}-title`} className="mt-3 text-3xl font-bold tracking-[-0.01em] text-slate-900 funda:text-white sm:text-4xl">
+        <Heading id={`${id}-title`} className="text-3xl font-bold tracking-[-0.01em] text-slate-900 funda:text-white sm:text-4xl">
           {name}
         </Heading>
+        {/* A área do projeto era rótulo sobre o título. Desceu para a fila de
+            etiquetas, ao lado das outras: o leitor decide aqui, e a linha
+            acima do nome só atrasava a leitura dele. Fica preenchida porque é
+            a área, e as demais são o tipo e o setor. */}
         <ul className="mt-4 flex flex-wrap gap-2" aria-label="Tipo de projeto">
+          <li className="rounded-full bg-blue-50 px-3 py-1 text-xs font-semibold text-blue-700 funda:bg-deep-accent/15 funda:text-deep-accent">
+            {category}
+          </li>
           {tags.map((tag) => (
             <li
               key={tag}
