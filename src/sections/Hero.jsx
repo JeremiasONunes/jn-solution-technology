@@ -28,7 +28,14 @@ export default function Hero() {
         style={{ "--depth-shift": "80px" }}
       />
 
-      <Container className="pt-24 sm:pt-36 lg:pt-40">
+      {/* O recuo do topo cede em tela baixa: em 1366x768 — notebook comum —
+          os 160px de lg:pt-40 empurravam o escudo abaixo da dobra. A pílula do
+          cabeçalho mede 80px, então sobram 48px de folga mesmo no valor curto.
+
+          880px é onde o escudo inteiro cabe com o recuo alto: 312 de topo,
+          542 de escudo e 24 de folga. Acima disso o recuo volta ao que era;
+          abaixo, o teto por altura do próprio escudo assume. */}
+      <Container className="pt-24 sm:pt-36 lg:pt-32 [@media(min-height:880px)]:lg:pt-40">
         {/* O título sai da grade e ocupa a largura toda. Dentro da coluna ele
             tinha 465px em 1440 e quebrava em "Tecnologia que / resolve.
             Soluções / que fazem avançar." — ponto final no meio da linha, com
